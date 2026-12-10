@@ -1,0 +1,63 @@
+package com.prem.tejas.data.local
+
+import androidx.room.Database
+import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
+import com.prem.tejas.data.local.converter.TejasTypeConverters
+import com.prem.tejas.data.local.dao.CalendarEventDao
+import com.prem.tejas.data.local.dao.GoalDao
+import com.prem.tejas.data.local.dao.GoalMilestoneDao
+import com.prem.tejas.data.local.dao.HabitCompletionDao
+import com.prem.tejas.data.local.dao.HabitDao
+import com.prem.tejas.data.local.dao.HabitScheduleHistoryDao
+import com.prem.tejas.data.local.dao.NoteDao
+import com.prem.tejas.data.local.dao.ReminderDao
+import com.prem.tejas.data.local.dao.TaskDao
+import com.prem.tejas.data.local.dao.TimelineDao
+import com.prem.tejas.data.local.entity.CalendarEventEntity
+import com.prem.tejas.data.local.entity.GoalEntity
+import com.prem.tejas.data.local.entity.GoalMilestoneEntity
+import com.prem.tejas.data.local.entity.HabitCompletionEntity
+import com.prem.tejas.data.local.entity.HabitEntity
+import com.prem.tejas.data.local.entity.HabitScheduleHistoryEntity
+import com.prem.tejas.data.local.entity.NoteEntity
+import com.prem.tejas.data.local.entity.NoteFtsEntity
+import com.prem.tejas.data.local.entity.ReminderEntity
+import com.prem.tejas.data.local.entity.TaskEntity
+import com.prem.tejas.data.local.entity.TimelineEventEntity
+
+@Database(
+    entities = [
+        TaskEntity::class,
+        ReminderEntity::class,
+        TimelineEventEntity::class,
+        CalendarEventEntity::class,
+        HabitEntity::class,
+        HabitCompletionEntity::class,
+        HabitScheduleHistoryEntity::class,
+        GoalEntity::class,
+        GoalMilestoneEntity::class,
+        NoteEntity::class,
+        NoteFtsEntity::class
+    ],
+    version = 4,
+    exportSchema = true
+)
+@TypeConverters(TejasTypeConverters::class)
+abstract class TejasDatabase : RoomDatabase() {
+    abstract fun taskDao(): TaskDao
+    abstract fun reminderDao(): ReminderDao
+    abstract fun timelineDao(): TimelineDao
+    abstract fun calendarEventDao(): CalendarEventDao
+    abstract fun habitDao(): HabitDao
+    abstract fun habitCompletionDao(): HabitCompletionDao
+    abstract fun habitScheduleHistoryDao(): HabitScheduleHistoryDao
+    abstract fun goalDao(): GoalDao
+    abstract fun goalMilestoneDao(): GoalMilestoneDao
+    abstract fun noteDao(): NoteDao
+
+    companion object {
+        const val DATABASE_NAME = "tejas_database.db"
+    }
+}
+

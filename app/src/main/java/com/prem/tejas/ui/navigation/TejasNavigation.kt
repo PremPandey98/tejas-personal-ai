@@ -1,0 +1,318 @@
+package com.prem.tejas.ui.navigation
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import com.prem.tejas.ui.screens.assistant.AssistantScreen
+import com.prem.tejas.ui.screens.battery.BatteryScreen
+import com.prem.tejas.ui.screens.calendar.CalendarScreen
+import com.prem.tejas.ui.screens.common.ModulePlaceholderScreen
+import com.prem.tejas.ui.screens.devicedashboard.DeviceDashboardScreen
+import com.prem.tejas.ui.screens.explore.ExploreScreen
+import com.prem.tejas.ui.screens.goals.GoalsScreen
+import com.prem.tejas.ui.screens.habits.HabitsScreen
+import com.prem.tejas.ui.screens.hardware.HardwareScreen
+import com.prem.tejas.ui.screens.home.HomeScreen
+import com.prem.tejas.ui.screens.memory.MemoryScreen
+import com.prem.tejas.ui.screens.network.NetworkScreen
+import com.prem.tejas.ui.screens.notes.NotesScreen
+import com.prem.tejas.ui.screens.reminders.RemindersScreen
+import com.prem.tejas.ui.screens.settings.SettingsScreen
+import com.prem.tejas.ui.screens.storage.StorageScreen
+import com.prem.tejas.ui.screens.tasks.TasksScreen
+import com.prem.tejas.ui.screens.timeline.TimelineScreen
+import com.prem.tejas.ui.theme.TejasTheme
+import com.prem.tejas.ui.theme.TejasThemeMode
+import kotlinx.coroutines.launch
+
+@Composable
+fun TejasNavigation(
+    themeMode: TejasThemeMode = TejasThemeMode.DARK,
+    onThemeModeChange: (TejasThemeMode) -> Unit = {},
+    pendingExternalModule: String? = null,
+    onConsumeExternalModule: () -> Unit = {},
+    pendingCalendarEventId: Long? = null,
+    onConsumeCalendarEventId: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    var currentDestination by rememberSaveable { mutableStateOf(TejasDestination.HOME) }
+    var activeModulePlaceholder by rememberSaveable { mutableStateOf<String?>(null) }
+    var returnModuleOnBack by rememberSaveable { mutableStateOf<String?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    fun popModule() {
+        activeModulePlaceholder = returnModuleOnBack
+        returnModuleOnBack = null
+    }
+
+    fun openFromDashboard(target: String) {
+        returnModuleOnBack = "Device Dashboard"
+        activeModulePlaceholder = target
+    }
+
+    LaunchedEffect(pendingExternalModule) {
+        if (pendingExternalModule != null) {
+            activeModulePlaceholder = pendingExternalModule
+            onConsumeExternalModule()
+        }
+    }
+
+    fun showNotice(message: String) {
+        scope.launch {
+            snackbarHostState.showSnackbar(message)
+        }
+    }
+
+    BackHandler(enabled = activeModulePlaceholder != null || currentDestination != TejasDestination.HOME) {
+        if (activeModulePlaceholder != null) {
+            popModule()
+        } else {
+            currentDestination = TejasDestination.HOME
+        }
+    }
+
+    SpatialBackground(modifier = modifier) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = Color.Transparent,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            bottomBar = {
+                FloatingTejasNavigation(
+                    currentDestination = currentDestination,
+                    onDestinationSelected = { destination ->
+                        activeModulePlaceholder = null
+                        returnModuleOnBack = null
+                        currentDestination = destination
+                    }
+                )
+            }
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .padding(bottom = innerPadding.calculateBottomPadding())
+            ) {
+                val moduleTitle = activeModulePlaceholder
+                if (moduleTitle == "Tasks") {
+                    TasksScreen(
+                        onBack = { activeModulePlaceholder = null },
+                        onShowMessage = ::showNotice
+                    )
+                } else if (moduleTitle == "Reminders") {
+                    RemindersScreen(
+                        onBack = { activeModulePlaceholder = null },
+                        onShowMessage = ::showNotice
+                    )
+                } else if (moduleTitle == "Calendar") {
+                    CalendarScreen(
+                        onBack = { activeModulePlaceholder = null },
+                        onShowMessage = ::showNotice,
+                        focusEventId = pendingCalendarEventId,
+                        onConsumeFocusEventId = onConsumeCalendarEventId
+                    )
+                } else if (moduleTitle == "Habits") {
+                    HabitsScreen(
+                        onBack = { activeModulePlaceholder = null },
+                        onShowMessage = ::showNotice
+                    )
+                } else if (moduleTitle == "Goals") {
+                    GoalsScreen(
+                        onBack = { activeModulePlaceholder = null },
+                        onShowMessage = ::showNotice
+                    )
+                } else if (moduleTitle == "Battery") {
+                    BatteryScreen(
+                        onBack = ::popModule,
+                        onShowMessage = ::showNotice
+                    )
+                } else if (moduleTitle == "Device Memory") {
+                    MemoryScreen(
+                        onBack = ::popModule,
+                        onShowMessage = ::showNotice
+                    )
+                } else if (moduleTitle == "Storage") {
+                    StorageScreen(
+                        onBack = ::popModule,
+                        onShowMessage = ::showNotice
+                    )
+                } else if (moduleTitle == "Network") {
+                    NetworkScreen(
+                        onBack = ::popModule,
+                        onShowMessage = ::showNotice
+                    )
+                } else if (moduleTitle == "Hardware & System") {
+                    HardwareScreen(
+                        onBack = ::popModule,
+                        onShowMessage = ::showNotice
+                    )
+                } else if (moduleTitle == "Device Dashboard" || moduleTitle == "Device Status") {
+                    DeviceDashboardScreen(
+                        onBack = ::popModule,
+                        onOpenBattery = { openFromDashboard("Battery") },
+                        onOpenMemory = { openFromDashboard("Device Memory") },
+                        onOpenStorage = { openFromDashboard("Storage") },
+                        onOpenNetwork = { openFromDashboard("Network") },
+                        onOpenHardware = { openFromDashboard("Hardware & System") }
+                    )
+                } else if (moduleTitle == "Notes") {
+                    NotesScreen(
+                        onBack = ::popModule,
+                        onShowMessage = ::showNotice
+                    )
+                } else if (moduleTitle != null) {
+                    ModulePlaceholderScreen(
+                        title = moduleTitle,
+                        onBack = { activeModulePlaceholder = null }
+                    )
+                } else {
+                    Crossfade(
+                        targetState = currentDestination,
+                        animationSpec = tween(durationMillis = 220),
+                        label = "tejas_destination_transition"
+                    ) { destination ->
+                        when (destination) {
+                            TejasDestination.HOME -> HomeScreen(
+                                onNotificationClick = {
+                                    showNotice("Notifications — Coming soon")
+                                },
+                                onAssistantClick = {
+                                    currentDestination = TejasDestination.ASSISTANT
+                                },
+                                onAssistantSuggestionClick = { suggestion ->
+                                    when (suggestion) {
+                                        "Plan my day" -> activeModulePlaceholder = "Calendar"
+                                        "Set a goal" -> activeModulePlaceholder = "Goals"
+                                        else -> showNotice("Focus mode — Coming soon")
+                                    }
+                                },
+                                onQuickActionClick = { action ->
+                                    if (action.opensExploreTab) {
+                                        currentDestination = TejasDestination.EXPLORE
+                                    } else {
+                                        activeModulePlaceholder = action.label
+                                    }
+                                },
+                                onOverviewMetricClick = { metric ->
+                                    activeModulePlaceholder = metric.targetModule
+                                },
+                                onDeviceStatusClick = {
+                                    activeModulePlaceholder = "Device Status"
+                                }
+                            )
+
+                            TejasDestination.ASSISTANT -> AssistantScreen(
+                                onShowNotice = ::showNotice
+                            )
+
+                            TejasDestination.EXPLORE -> ExploreScreen(
+                                onModuleClick = { module ->
+                                    if (module.opensAssistantTab) {
+                                        currentDestination = TejasDestination.ASSISTANT
+                                    } else if (module.id == "device_memory") {
+                                        activeModulePlaceholder = "Device Memory"
+                                    } else {
+                                        activeModulePlaceholder = module.title
+                                    }
+                                }
+                            )
+
+                            TejasDestination.TIMELINE -> TimelineScreen()
+
+                            TejasDestination.SETTINGS -> SettingsScreen(
+                                themeMode = themeMode,
+                                onThemeModeChange = onThemeModeChange,
+                                onShowNotice = ::showNotice
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpatialBackground(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val colors = TejasTheme.colors
+    val baseColor = MaterialTheme.colorScheme.background
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(baseColor)
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        colors.purpleSurface.copy(alpha = 0.55f),
+                        colors.darkPurple.copy(alpha = 0.25f),
+                        Color.Transparent
+                    ),
+                    center = Offset(size.width * 0.85f, size.height * 0.12f),
+                    radius = size.width * 0.85f
+                ),
+                radius = size.width * 0.85f,
+                center = Offset(size.width * 0.85f, size.height * 0.12f)
+            )
+
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        colors.brandCyan.copy(alpha = 0.10f),
+                        colors.brandBlue.copy(alpha = 0.06f),
+                        Color.Transparent
+                    ),
+                    center = Offset(size.width * 0.12f, size.height * 0.38f),
+                    radius = size.width * 0.72f
+                ),
+                radius = size.width * 0.72f,
+                center = Offset(size.width * 0.12f, size.height * 0.38f)
+            )
+
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        colors.electricPurple.copy(alpha = 0.14f),
+                        Color.Transparent
+                    ),
+                    center = Offset(size.width * 0.5f, size.height * 0.92f),
+                    radius = size.width * 0.75f
+                ),
+                radius = size.width * 0.75f,
+                center = Offset(size.width * 0.5f, size.height * 0.92f)
+            )
+        }
+        content()
+    }
+}

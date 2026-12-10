@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="tejasCyanGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#80F7FF"/>
+      <stop offset="35%" stop-color="#00D9FF"/>
+      <stop offset="100%" stop-color="#168BFF"/>
+    </linearGradient>
+    <filter id="tejasGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <g filter="url(#tejasGlow)">
+    <path d="M56 106.3 L110.55 106.3 L133.58 129.33 L156.61 106.3 L252.36 106.3 L252.36 405.7 L245.09 393.58 L245.09 274.79 L236.61 266.3 L236.61 347.52 L229.33 334.18 L229.33 211.76 L219.64 202.06 L219.64 297.82 L212.36 288.12 L212.36 152.36 L163.88 152.36 L133.58 182.67 Z" fill="url(#tejasCyanGrad)"/>
+    <path d="M456 106.3 L401.45 106.3 L378.42 129.33 L355.39 106.3 L259.64 106.3 L259.64 405.7 L266.91 393.58 L266.91 274.79 L275.39 266.3 L275.39 347.52 L282.67 334.18 L282.67 211.76 L292.36 202.06 L292.36 297.82 L299.64 288.12 L299.64 152.36 L348.12 152.36 L378.42 182.67 Z" fill="url(#tejasCyanGrad)"/>
+  </g>
+</svg>

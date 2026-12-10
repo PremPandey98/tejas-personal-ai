@@ -1,0 +1,56 @@
+# Gradle & Build Outputs
+.gradle/
+**/build/
+build/
+
+# Android Studio / IntelliJ IDEA
+.idea/
+*.iml
+.navigation/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# VS Code personal/local settings
+.vscode/
+
+# Local & Signing Configuration
+local.properties
+keystore.properties
+*.jks
+*.keystore
+
+# Environment & Secrets
+.env
+.env.*
+*.pem
+*.p12
+*.key
+*secret*
+*credentials*
+
+# Android Binaries & Compiled Artifacts
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.hprof
+
+# Local Databases & Device Logs/Backups
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.log
+
+# OS & Temporary Files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
