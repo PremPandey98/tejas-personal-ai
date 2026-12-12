@@ -2,12 +2,14 @@ package com.prem.tejas.data.local.converter
 
 import androidx.room.TypeConverter
 import com.prem.tejas.domain.model.CalendarEventCategory
+import com.prem.tejas.domain.model.DocumentCategory
 import com.prem.tejas.domain.model.GoalCategory
 import com.prem.tejas.domain.model.GoalProgressMode
 import com.prem.tejas.domain.model.GoalStatus
 import com.prem.tejas.domain.model.HabitCategory
 import com.prem.tejas.domain.model.HabitScheduleType
 import com.prem.tejas.domain.model.NoteCategory
+import com.prem.tejas.domain.model.OcrStatus
 import com.prem.tejas.domain.model.ReminderRepeatRule
 import com.prem.tejas.domain.model.TaskPriority
 import com.prem.tejas.domain.model.TimelineCategory
@@ -84,5 +86,19 @@ class TejasTypeConverters {
     @TypeConverter
     fun toNoteCategory(value: String): NoteCategory =
         runCatching { NoteCategory.valueOf(value) }.getOrDefault(NoteCategory.PERSONAL)
+
+    @TypeConverter
+    fun fromDocumentCategory(category: DocumentCategory): String = category.name
+
+    @TypeConverter
+    fun toDocumentCategory(value: String): DocumentCategory =
+        runCatching { DocumentCategory.valueOf(value) }.getOrDefault(DocumentCategory.OTHER)
+
+    @TypeConverter
+    fun fromOcrStatus(status: OcrStatus): String = status.name
+
+    @TypeConverter
+    fun toOcrStatus(value: String): OcrStatus =
+        runCatching { OcrStatus.valueOf(value) }.getOrDefault(OcrStatus.NOT_STARTED)
 }
 

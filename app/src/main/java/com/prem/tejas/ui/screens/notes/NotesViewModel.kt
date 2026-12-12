@@ -152,6 +152,17 @@ class NotesViewModel @Inject constructor(
         sortOption.value = option
     }
 
+    fun openNoteById(noteId: Long) {
+        viewModelScope.launch {
+            val note = noteRepository.getNoteById(noteId)
+            if (note != null) {
+                openEditNote(note)
+            } else {
+                errorMessage.value = "Note not found."
+            }
+        }
+    }
+
     fun openCreateNote() {
         editorState.value = NoteEditorState(
             category = selectedCategory.value ?: NoteCategory.PERSONAL,
@@ -218,6 +229,11 @@ class NotesViewModel @Inject constructor(
     fun confirmDiscardChanges() {
         showDiscardChangesDialog.value = false
         editorState.value = null
+    }
+
+    fun saveChangesFromDialog() {
+        showDiscardChangesDialog.value = false
+        saveNote()
     }
 
     fun saveNote() {

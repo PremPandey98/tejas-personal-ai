@@ -215,6 +215,56 @@ class NotesViewModelTest {
         collector.cancel()
     }
 
+    @Test
+    fun `full page editor supports long notes and save continue discard actions`() = runTest {
+        val repository = FakeNoteRepository()
+        val viewModel = NotesViewModel(repository)
+        val collector = backgroundScope.launch(testDispatcher) {
+            viewModel.uiState.collect()
+        }
+        advanceUntilIdle()
+
+        val longBody = (1..120).joinToString("\n") { "Paragraph $it: Offline personal intelligence architecture note line." }
+
+        // Create long note with category & tags
+        viewModel.openCreateNote()
+        viewModel.onEditorTitleChanged("Long Architecture Specification")
+        viewModel.onEditorContentChanged(longBody)
+        viewModel.onEditorCategoryChanged(NoteCategory.STUDY)
+        viewModel.onEditorTagsChanged("architecture, longform, offline")
+        viewModel.requestDismissEditor()
+        assertTrue(viewModel.uiState.value.showDiscardChangesDialog)
+
+        // Continue Editing keeps editor and unsaved text intact
+        viewModel.dismissDiscardDialog()
+        assertFalse(viewModel.uiState.value.showDiscardChangesDialog)
+        assertNotNull(viewModel.uiState.value.editorState)
+        assertEquals(longBody, viewModel.uiState.value.editorState?.content)
+
+        // Save Changes from unsaved-changes dialog persists the note and closes editor
+        viewModel.requestDismissEditor()
+        assertTrue(viewModel.uiState.value.showDiscardChangesDialog)
+        viewModel.saveChangesFromDialog()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.showDiscardChangesDialog)
+        assertNull(viewModel.uiState.value.editorState)
+        assertEquals(1, viewModel.uiState.value.otherNotes.size)
+        val saved = viewModel.uiState.value.otherNotes.first()
+        assertEquals("Long Architecture Specification", saved.title)
+        assertEquals(longBody, saved.content)
+        assertEquals(NoteCategory.STUDY, saved.category)
+        assertEquals(listOf("architecture", "longform", "offline"), saved.tags)
+
+        // Reopen without edits -> Back closes immediately without dialog
+        viewModel.openEditNote(saved)
+        viewModel.requestDismissEditor()
+        assertFalse(viewModel.uiState.value.showDiscardChangesDialog)
+        assertNull(viewModel.uiState.value.editorState)
+
+        collector.cancel()
+    }
+
     private class FakeNoteRepository(
         initialNotes: List<Note> = emptyList()
     ) : NoteRepository {

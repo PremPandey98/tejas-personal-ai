@@ -1,5 +1,6 @@
 package com.prem.tejas.ui.screens.notes
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -62,7 +63,7 @@ import com.prem.tejas.domain.model.NoteSortOption
 import com.prem.tejas.ui.components.SpatialGlassCard
 import com.prem.tejas.ui.components.TejasPrimaryButton
 import com.prem.tejas.ui.components.TejasTextField
-import com.prem.tejas.ui.screens.notes.components.NoteEditorSheet
+import com.prem.tejas.ui.screens.notes.components.NoteFullPageEditor
 import com.prem.tejas.ui.theme.TejasShapeTokens
 import com.prem.tejas.ui.theme.TejasSpacing
 import com.prem.tejas.ui.theme.TejasTheme
@@ -76,6 +77,8 @@ fun NotesScreen(
     onBack: () -> Unit,
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier,
+    initialNoteId: Long? = null,
+    onConsumeInitialNoteId: () -> Unit = {},
     viewModel: NotesViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -89,6 +92,13 @@ fun NotesScreen(
         }
     }
 
+    LaunchedEffect(initialNoteId) {
+        if (initialNoteId != null) {
+            viewModel.openNoteById(initialNoteId)
+            onConsumeInitialNoteId()
+        }
+    }
+
     LaunchedEffect(uiState.errorMessage) {
         val error = uiState.errorMessage
         if (error != null) {
@@ -97,7 +107,26 @@ fun NotesScreen(
         }
     }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    val editorState = uiState.editorState
+
+    BackHandler(enabled = editorState != null) {
+        viewModel.requestDismissEditor()
+    }
+
+    if (editorState != null) {
+        NoteFullPageEditor(
+            state = editorState,
+            onTitleChanged = viewModel::onEditorTitleChanged,
+            onContentChanged = viewModel::onEditorContentChanged,
+            onCategoryChanged = viewModel::onEditorCategoryChanged,
+            onTagsChanged = viewModel::onEditorTagsChanged,
+            onPinToggled = viewModel::onEditorPinToggled,
+            onBack = viewModel::requestDismissEditor,
+            onSave = viewModel::saveNote,
+            modifier = modifier
+        )
+    } else {
+        Column(modifier = modifier.fillMaxSize()) {
         NotesTopBar(
             onBack = onBack,
             onCreateClick = viewModel::openCreateNote
@@ -269,34 +298,26 @@ fun NotesScreen(
             }
         }
     }
-
-    val editorState = uiState.editorState
-    if (editorState != null) {
-        NoteEditorSheet(
-            state = editorState,
-            onTitleChanged = viewModel::onEditorTitleChanged,
-            onContentChanged = viewModel::onEditorContentChanged,
-            onCategoryChanged = viewModel::onEditorCategoryChanged,
-            onTagsChanged = viewModel::onEditorTagsChanged,
-            onPinToggled = viewModel::onEditorPinToggled,
-            onDismiss = viewModel::requestDismissEditor,
-            onSave = viewModel::saveNote
-        )
     }
 
     if (uiState.showDiscardChangesDialog) {
         AlertDialog(
             onDismissRequest = viewModel::dismissDiscardDialog,
-            title = { Text("Discard unsaved changes?") },
-            text = { Text("Your edits to this note will not be saved.") },
+            title = { Text("Unsaved changes") },
+            text = { Text("You have unsaved edits in this note. Would you like to save them before leaving?") },
             confirmButton = {
-                TextButton(onClick = viewModel::confirmDiscardChanges) {
-                    Text("Discard", color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = viewModel::saveChangesFromDialog) {
+                    Text("Save Changes")
                 }
             },
             dismissButton = {
-                TextButton(onClick = viewModel::dismissDiscardDialog) {
-                    Text("Keep editing")
+                Row(horizontalArrangement = Arrangement.spacedBy(TejasSpacing.xs)) {
+                    TextButton(onClick = viewModel::confirmDiscardChanges) {
+                        Text("Discard Changes", color = MaterialTheme.colorScheme.error)
+                    }
+                    TextButton(onClick = viewModel::dismissDiscardDialog) {
+                        Text("Continue Editing")
+                    }
                 }
             }
         )

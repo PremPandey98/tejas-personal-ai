@@ -51,7 +51,7 @@ object ExploreSampleData {
             modules = listOf(
                 ExploreModuleItem("ai_assistant", "AI Assistant", "Demo workspace", Icons.Rounded.AutoAwesome, false, opensAssistantTab = true),
                 ExploreModuleItem("memory", "Memory", "Coming soon", Icons.Rounded.Psychology, true),
-                ExploreModuleItem("knowledge_search", "Knowledge Search", "Coming soon", Icons.Rounded.Search, false)
+                ExploreModuleItem("knowledge_search", "Knowledge Search", "Search notes, docs & OCR", Icons.Rounded.Search, false)
             )
         ),
         ExploreCategory(
@@ -82,8 +82,8 @@ object ExploreSampleData {
             title = "Personal Knowledge",
             modules = listOf(
                 ExploreModuleItem("notes", "Notes", "Offline notes, tags & search", Icons.Rounded.EditNote, false),
-                ExploreModuleItem("documents", "Documents", "Coming soon", Icons.Rounded.Description, true),
-                ExploreModuleItem("ocr", "OCR", "Coming soon", Icons.Rounded.DocumentScanner, false),
+                ExploreModuleItem("documents", "Documents", "Import, organize & manage files", Icons.Rounded.Description, true),
+                ExploreModuleItem("ocr", "OCR", "Scan & extract PDF text offline", Icons.Rounded.DocumentScanner, false),
                 ExploreModuleItem("saved_links", "Saved Links", "Coming soon", Icons.Rounded.BookmarkBorder, true)
             )
         ),

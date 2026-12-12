@@ -6,12 +6,15 @@ import androidx.room.withTransaction
 import com.prem.tejas.data.local.DatabaseTransactionRunner
 import com.prem.tejas.data.local.TejasDatabase
 import com.prem.tejas.data.local.dao.CalendarEventDao
+import com.prem.tejas.data.local.dao.DocumentDao
 import com.prem.tejas.data.local.dao.GoalDao
 import com.prem.tejas.data.local.dao.GoalMilestoneDao
 import com.prem.tejas.data.local.dao.HabitCompletionDao
 import com.prem.tejas.data.local.dao.HabitDao
 import com.prem.tejas.data.local.dao.HabitScheduleHistoryDao
+import com.prem.tejas.data.local.dao.KnowledgeSearchDao
 import com.prem.tejas.data.local.dao.NoteDao
+import com.prem.tejas.data.local.dao.OcrDao
 import com.prem.tejas.data.local.dao.ReminderDao
 import com.prem.tejas.data.local.dao.TaskDao
 import com.prem.tejas.data.local.dao.TimelineDao
@@ -39,7 +42,10 @@ object DatabaseModule {
         .addMigrations(
             TejasMigrations.MIGRATION_1_2,
             TejasMigrations.MIGRATION_2_3,
-            TejasMigrations.MIGRATION_3_4
+            TejasMigrations.MIGRATION_3_4,
+            TejasMigrations.MIGRATION_4_5,
+            TejasMigrations.MIGRATION_5_6,
+            TejasMigrations.MIGRATION_6_7
         )
         .build()
 
@@ -84,5 +90,15 @@ object DatabaseModule {
 
     @Provides
     fun provideNoteDao(database: TejasDatabase): NoteDao = database.noteDao()
+
+    @Provides
+    fun provideDocumentDao(database: TejasDatabase): DocumentDao = database.documentDao()
+
+    @Provides
+    fun provideOcrDao(database: TejasDatabase): OcrDao = database.ocrDao()
+
+    @Provides
+    fun provideKnowledgeSearchDao(database: TejasDatabase): KnowledgeSearchDao =
+        database.knowledgeSearchDao()
 }
 

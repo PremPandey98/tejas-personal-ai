@@ -192,5 +192,106 @@ object TejasMigrations {
             )
         }
     }
+
+    val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `documents` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `title` TEXT NOT NULL,
+                    `original_file_name` TEXT NOT NULL,
+                    `mime_type` TEXT NOT NULL,
+                    `file_extension` TEXT NOT NULL,
+                    `category` TEXT NOT NULL,
+                    `file_size_bytes` INTEGER NOT NULL,
+                    `sha256_hash` TEXT NOT NULL,
+                    `local_file_path` TEXT NOT NULL,
+                    `source_display_name` TEXT,
+                    `imported_at_millis` INTEGER NOT NULL,
+                    `updated_at_millis` INTEGER NOT NULL,
+                    `is_file_missing` INTEGER NOT NULL
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS `index_documents_sha256_hash` ON `documents` (`sha256_hash`)"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_documents_category` ON `documents` (`category`)"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_documents_imported_at_millis` ON `documents` (`imported_at_millis`)"
+            )
+        }
+    }
+
+    val MIGRATION_5_6: Migration = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `document_ocr_status` (
+                    `document_id` INTEGER NOT NULL,
+                    `status` TEXT NOT NULL,
+                    `current_page` INTEGER NOT NULL,
+                    `total_pages` INTEGER NOT NULL,
+                    `processed_pages` INTEGER NOT NULL,
+                    `error_message` TEXT,
+                    `updated_at_millis` INTEGER NOT NULL,
+                    `engine_version` TEXT NOT NULL,
+                    PRIMARY KEY(`document_id`),
+                    FOREIGN KEY(`document_id`) REFERENCES `documents`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_document_ocr_status_status` ON `document_ocr_status` (`status`)"
+            )
+
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `document_ocr_pages` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `document_id` INTEGER NOT NULL,
+                    `page_number` INTEGER NOT NULL,
+                    `recognized_text` TEXT NOT NULL,
+                    `processed_at_millis` INTEGER NOT NULL,
+                    `engine_version` TEXT NOT NULL,
+                    FOREIGN KEY(`document_id`) REFERENCES `documents`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS `index_document_ocr_pages_document_id_page_number` ON `document_ocr_pages` (`document_id`, `page_number`)"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_document_ocr_pages_document_id` ON `document_ocr_pages` (`document_id`)"
+            )
+        }
+    }
+
+    val MIGRATION_6_7: Migration = object : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE VIRTUAL TABLE IF NOT EXISTS `document_ocr_pages_fts` USING FTS4(`recognized_text` TEXT NOT NULL, content=`document_ocr_pages`)"
+            )
+            db.execSQL(
+                "CREATE TRIGGER IF NOT EXISTS `room_fts_content_sync_document_ocr_pages_fts_BEFORE_UPDATE` BEFORE UPDATE ON `document_ocr_pages` BEGIN DELETE FROM `document_ocr_pages_fts` WHERE `docid`=old.`rowid`; END"
+            )
+            db.execSQL(
+                "CREATE TRIGGER IF NOT EXISTS `room_fts_content_sync_document_ocr_pages_fts_BEFORE_DELETE` BEFORE DELETE ON `document_ocr_pages` BEGIN DELETE FROM `document_ocr_pages_fts` WHERE `docid`=old.`rowid`; END"
+            )
+            db.execSQL(
+                "CREATE TRIGGER IF NOT EXISTS `room_fts_content_sync_document_ocr_pages_fts_AFTER_UPDATE` AFTER UPDATE ON `document_ocr_pages` BEGIN INSERT INTO `document_ocr_pages_fts`(`docid`, `recognized_text`) VALUES (new.`rowid`, new.`recognized_text`); END"
+            )
+            db.execSQL(
+                "CREATE TRIGGER IF NOT EXISTS `room_fts_content_sync_document_ocr_pages_fts_AFTER_INSERT` AFTER INSERT ON `document_ocr_pages` BEGIN INSERT INTO `document_ocr_pages_fts`(`docid`, `recognized_text`) VALUES (new.`rowid`, new.`recognized_text`); END"
+            )
+            // Index all OCR page text already stored in Room v6.
+            db.execSQL(
+                "INSERT INTO `document_ocr_pages_fts`(`docid`, `recognized_text`) SELECT `id`, `recognized_text` FROM `document_ocr_pages`"
+            )
+        }
+    }
 }
 

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -32,18 +33,25 @@ import com.prem.tejas.ui.screens.battery.BatteryScreen
 import com.prem.tejas.ui.screens.calendar.CalendarScreen
 import com.prem.tejas.ui.screens.common.ModulePlaceholderScreen
 import com.prem.tejas.ui.screens.devicedashboard.DeviceDashboardScreen
+import com.prem.tejas.ui.screens.documents.DocumentPreviewScreen
+import com.prem.tejas.ui.screens.documents.DocumentsScreen
 import com.prem.tejas.ui.screens.explore.ExploreScreen
 import com.prem.tejas.ui.screens.goals.GoalsScreen
 import com.prem.tejas.ui.screens.habits.HabitsScreen
 import com.prem.tejas.ui.screens.hardware.HardwareScreen
 import com.prem.tejas.ui.screens.home.HomeScreen
+import com.prem.tejas.ui.screens.knowledgesearch.KnowledgeSearchScreen
 import com.prem.tejas.ui.screens.memory.MemoryScreen
 import com.prem.tejas.ui.screens.network.NetworkScreen
 import com.prem.tejas.ui.screens.notes.NotesScreen
+import com.prem.tejas.ui.screens.ocr.OcrScreen
+import com.prem.tejas.ui.screens.pdfviewer.PdfViewerScreen
 import com.prem.tejas.ui.screens.reminders.RemindersScreen
+import com.prem.tejas.ui.screens.scan.DocumentScanScreen
 import com.prem.tejas.ui.screens.settings.SettingsScreen
 import com.prem.tejas.ui.screens.storage.StorageScreen
 import com.prem.tejas.ui.screens.tasks.TasksScreen
+import com.prem.tejas.domain.model.TimelineNavigationTarget
 import com.prem.tejas.ui.screens.timeline.TimelineScreen
 import com.prem.tejas.ui.theme.TejasTheme
 import com.prem.tejas.ui.theme.TejasThemeMode
@@ -62,6 +70,15 @@ fun TejasNavigation(
     var currentDestination by rememberSaveable { mutableStateOf(TejasDestination.HOME) }
     var activeModulePlaceholder by rememberSaveable { mutableStateOf<String?>(null) }
     var returnModuleOnBack by rememberSaveable { mutableStateOf<String?>(null) }
+    var activePdfDocumentId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var activePdfInitialPage by rememberSaveable { mutableStateOf(1) }
+    var activeTextPreviewDocumentId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var activeOcrDocumentId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var activeScanMode by rememberSaveable { mutableStateOf(false) }
+    var pendingNoteId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var pendingDocumentId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var timelineCalendarEventId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val exploreListState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -88,8 +105,23 @@ fun TejasNavigation(
         }
     }
 
-    BackHandler(enabled = activeModulePlaceholder != null || currentDestination != TejasDestination.HOME) {
-        if (activeModulePlaceholder != null) {
+    BackHandler(
+        enabled = activeScanMode ||
+            activeOcrDocumentId != null ||
+            activePdfDocumentId != null ||
+            activeTextPreviewDocumentId != null ||
+            activeModulePlaceholder != null ||
+            currentDestination != TejasDestination.HOME
+    ) {
+        if (activeScanMode) {
+            activeScanMode = false
+        } else if (activeOcrDocumentId != null) {
+            activeOcrDocumentId = null
+        } else if (activePdfDocumentId != null) {
+            activePdfDocumentId = null
+        } else if (activeTextPreviewDocumentId != null) {
+            activeTextPreviewDocumentId = null
+        } else if (activeModulePlaceholder != null) {
             popModule()
         } else {
             currentDestination = TejasDestination.HOME
@@ -103,14 +135,18 @@ fun TejasNavigation(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             bottomBar = {
-                FloatingTejasNavigation(
-                    currentDestination = currentDestination,
-                    onDestinationSelected = { destination ->
-                        activeModulePlaceholder = null
-                        returnModuleOnBack = null
-                        currentDestination = destination
-                    }
-                )
+                if (activePdfDocumentId == null) {
+                    FloatingTejasNavigation(
+                        currentDestination = currentDestination,
+                        onDestinationSelected = { destination ->
+                            activeOcrDocumentId = null
+                            activePdfDocumentId = null
+                            activeModulePlaceholder = null
+                            returnModuleOnBack = null
+                            currentDestination = destination
+                        }
+                    )
+                }
             }
         ) { innerPadding ->
             Box(
@@ -119,8 +155,53 @@ fun TejasNavigation(
                     .windowInsetsPadding(WindowInsets.statusBars)
                     .padding(bottom = innerPadding.calculateBottomPadding())
             ) {
+                val scanMode = activeScanMode
+                val ocrDocId = activeOcrDocumentId
+                val pdfDocId = activePdfDocumentId
+                val textPreviewDocId = activeTextPreviewDocumentId
                 val moduleTitle = activeModulePlaceholder
-                if (moduleTitle == "Tasks") {
+                if (scanMode) {
+                    DocumentScanScreen(
+                        onBack = { activeScanMode = false },
+                        onSavedToDocuments = { docId ->
+                            activeScanMode = false
+                            pendingDocumentId = docId
+                            activeModulePlaceholder = "Documents"
+                        },
+                        onSavedAndRunOcr = { docId ->
+                            activeScanMode = false
+                            activeOcrDocumentId = docId
+                        },
+                        onShowMessage = ::showNotice
+                    )
+                } else if (ocrDocId != null) {
+                    OcrScreen(
+                        documentId = ocrDocId,
+                        onBack = { activeOcrDocumentId = null },
+                        onSelectDocument = { activeOcrDocumentId = it },
+                        onScanNewDocument = {
+                            activeOcrDocumentId = null
+                            activeScanMode = true
+                        },
+                        onShowMessage = ::showNotice
+                    )
+                } else if (pdfDocId != null) {
+                    PdfViewerScreen(
+                        documentId = pdfDocId,
+                        initialPageNumber = activePdfInitialPage,
+                        onBack = {
+                            activePdfDocumentId = null
+                            activePdfInitialPage = 1
+                        },
+                        onOpenOcr = { activeOcrDocumentId = pdfDocId }
+                    )
+                } else if (textPreviewDocId != null) {
+                    DocumentPreviewScreen(
+                        documentId = textPreviewDocId,
+                        onBack = { activeTextPreviewDocumentId = null },
+                        onShowMessage = ::showNotice
+                    )
+                } else if (moduleTitle == "Tasks") {
                     TasksScreen(
                         onBack = { activeModulePlaceholder = null },
                         onShowMessage = ::showNotice
@@ -134,8 +215,11 @@ fun TejasNavigation(
                     CalendarScreen(
                         onBack = { activeModulePlaceholder = null },
                         onShowMessage = ::showNotice,
-                        focusEventId = pendingCalendarEventId,
-                        onConsumeFocusEventId = onConsumeCalendarEventId
+                        focusEventId = timelineCalendarEventId ?: pendingCalendarEventId,
+                        onConsumeFocusEventId = {
+                            timelineCalendarEventId = null
+                            onConsumeCalendarEventId()
+                        }
                     )
                 } else if (moduleTitle == "Habits") {
                     HabitsScreen(
@@ -184,6 +268,51 @@ fun TejasNavigation(
                 } else if (moduleTitle == "Notes") {
                     NotesScreen(
                         onBack = ::popModule,
+                        onShowMessage = ::showNotice,
+                        initialNoteId = pendingNoteId,
+                        onConsumeInitialNoteId = { pendingNoteId = null }
+                    )
+                } else if (moduleTitle == "Documents") {
+                    DocumentsScreen(
+                        onBack = ::popModule,
+                        onShowMessage = ::showNotice,
+                        onOpenPdf = { docId ->
+                            activePdfInitialPage = 1
+                            activePdfDocumentId = docId
+                        },
+                        onOpenTextPreview = { docId ->
+                            activeTextPreviewDocumentId = docId
+                        },
+                        onOpenOcr = { docId -> activeOcrDocumentId = docId },
+                        onScanNewDocument = { activeScanMode = true },
+                        initialDocumentId = pendingDocumentId,
+                        onConsumeInitialDocumentId = { pendingDocumentId = null }
+                    )
+                } else if (moduleTitle == "OCR") {
+                    OcrScreen(
+                        documentId = null,
+                        onBack = ::popModule,
+                        onSelectDocument = { docId -> activeOcrDocumentId = docId },
+                        onScanNewDocument = { activeScanMode = true },
+                        onShowMessage = ::showNotice
+                    )
+                } else if (moduleTitle == "Knowledge Search") {
+                    KnowledgeSearchScreen(
+                        onBack = ::popModule,
+                        onOpenNote = { noteId ->
+                            returnModuleOnBack = "Knowledge Search"
+                            pendingNoteId = noteId
+                            activeModulePlaceholder = "Notes"
+                        },
+                        onOpenDocument = { docId ->
+                            returnModuleOnBack = "Knowledge Search"
+                            pendingDocumentId = docId
+                            activeModulePlaceholder = "Documents"
+                        },
+                        onOpenOcrPage = { docId, pageNumber ->
+                            activePdfInitialPage = pageNumber
+                            activePdfDocumentId = docId
+                        },
                         onShowMessage = ::showNotice
                     )
                 } else if (moduleTitle != null) {
@@ -232,6 +361,7 @@ fun TejasNavigation(
                             )
 
                             TejasDestination.EXPLORE -> ExploreScreen(
+                                listState = exploreListState,
                                 onModuleClick = { module ->
                                     if (module.opensAssistantTab) {
                                         currentDestination = TejasDestination.ASSISTANT
@@ -243,7 +373,36 @@ fun TejasNavigation(
                                 }
                             )
 
-                            TejasDestination.TIMELINE -> TimelineScreen()
+                            TejasDestination.TIMELINE -> TimelineScreen(
+                                onNavigate = { target ->
+                                    when (target) {
+                                        is TimelineNavigationTarget.NoteEditor -> {
+                                            pendingNoteId = target.noteId
+                                            activeModulePlaceholder = "Notes"
+                                        }
+                                        is TimelineNavigationTarget.PdfDocument -> {
+                                            activePdfInitialPage = 1
+                                            activePdfDocumentId = target.documentId
+                                        }
+                                        is TimelineNavigationTarget.TextDocument -> {
+                                            activeTextPreviewDocumentId = target.documentId
+                                        }
+                                        is TimelineNavigationTarget.ExternalDocument -> Unit
+                                        is TimelineNavigationTarget.OcrResult -> {
+                                            activeOcrDocumentId = target.documentId
+                                        }
+                                        TimelineNavigationTarget.Tasks -> activeModulePlaceholder = "Tasks"
+                                        TimelineNavigationTarget.Reminders -> activeModulePlaceholder = "Reminders"
+                                        TimelineNavigationTarget.Habits -> activeModulePlaceholder = "Habits"
+                                        TimelineNavigationTarget.Goals -> activeModulePlaceholder = "Goals"
+                                        is TimelineNavigationTarget.Calendar -> {
+                                            timelineCalendarEventId = target.eventId
+                                            activeModulePlaceholder = "Calendar"
+                                        }
+                                    }
+                                },
+                                onShowMessage = ::showNotice
+                            )
 
                             TejasDestination.SETTINGS -> SettingsScreen(
                                 themeMode = themeMode,

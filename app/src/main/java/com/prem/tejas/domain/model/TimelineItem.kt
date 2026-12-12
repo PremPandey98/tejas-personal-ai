@@ -4,6 +4,12 @@ enum class TimelineCategory {
     SYSTEM,
     TASK,
     REMINDER,
+    HABIT,
+    GOAL,
+    CALENDAR,
+    NOTE,
+    DOCUMENT,
+    OCR,
     ASSISTANT,
     DEVICE,
     AUTOMATION

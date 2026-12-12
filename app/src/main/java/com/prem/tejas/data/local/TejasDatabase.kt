@@ -5,16 +5,23 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.prem.tejas.data.local.converter.TejasTypeConverters
 import com.prem.tejas.data.local.dao.CalendarEventDao
+import com.prem.tejas.data.local.dao.DocumentDao
 import com.prem.tejas.data.local.dao.GoalDao
 import com.prem.tejas.data.local.dao.GoalMilestoneDao
 import com.prem.tejas.data.local.dao.HabitCompletionDao
 import com.prem.tejas.data.local.dao.HabitDao
 import com.prem.tejas.data.local.dao.HabitScheduleHistoryDao
+import com.prem.tejas.data.local.dao.KnowledgeSearchDao
 import com.prem.tejas.data.local.dao.NoteDao
+import com.prem.tejas.data.local.dao.OcrDao
 import com.prem.tejas.data.local.dao.ReminderDao
 import com.prem.tejas.data.local.dao.TaskDao
 import com.prem.tejas.data.local.dao.TimelineDao
 import com.prem.tejas.data.local.entity.CalendarEventEntity
+import com.prem.tejas.data.local.entity.DocumentEntity
+import com.prem.tejas.data.local.entity.DocumentOcrPageEntity
+import com.prem.tejas.data.local.entity.DocumentOcrPageFtsEntity
+import com.prem.tejas.data.local.entity.DocumentOcrStatusEntity
 import com.prem.tejas.data.local.entity.GoalEntity
 import com.prem.tejas.data.local.entity.GoalMilestoneEntity
 import com.prem.tejas.data.local.entity.HabitCompletionEntity
@@ -38,9 +45,13 @@ import com.prem.tejas.data.local.entity.TimelineEventEntity
         GoalEntity::class,
         GoalMilestoneEntity::class,
         NoteEntity::class,
-        NoteFtsEntity::class
+        NoteFtsEntity::class,
+        DocumentEntity::class,
+        DocumentOcrStatusEntity::class,
+        DocumentOcrPageEntity::class,
+        DocumentOcrPageFtsEntity::class
     ],
-    version = 4,
+    version = 7,
     exportSchema = true
 )
 @TypeConverters(TejasTypeConverters::class)
@@ -55,6 +66,9 @@ abstract class TejasDatabase : RoomDatabase() {
     abstract fun goalDao(): GoalDao
     abstract fun goalMilestoneDao(): GoalMilestoneDao
     abstract fun noteDao(): NoteDao
+    abstract fun documentDao(): DocumentDao
+    abstract fun ocrDao(): OcrDao
+    abstract fun knowledgeSearchDao(): KnowledgeSearchDao
 
     companion object {
         const val DATABASE_NAME = "tejas_database.db"

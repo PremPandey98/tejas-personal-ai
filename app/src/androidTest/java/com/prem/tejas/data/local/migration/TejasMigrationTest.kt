@@ -8,6 +8,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.prem.tejas.data.local.TejasDatabase
 import com.prem.tejas.data.local.entity.CalendarEventEntity
+import com.prem.tejas.data.local.entity.DocumentEntity
+import com.prem.tejas.data.local.entity.DocumentOcrPageEntity
+import com.prem.tejas.data.local.entity.DocumentOcrStatusEntity
 import com.prem.tejas.data.local.entity.GoalEntity
 import com.prem.tejas.data.local.entity.GoalMilestoneEntity
 import com.prem.tejas.data.local.entity.HabitCompletionEntity
@@ -15,8 +18,10 @@ import com.prem.tejas.data.local.entity.HabitEntity
 import com.prem.tejas.data.local.entity.HabitScheduleHistoryEntity
 import com.prem.tejas.data.local.entity.NoteEntity
 import com.prem.tejas.domain.model.CalendarEventCategory
+import com.prem.tejas.domain.model.DocumentCategory
 import com.prem.tejas.domain.model.HabitScheduleType
 import com.prem.tejas.domain.model.NoteCategory
+import com.prem.tejas.domain.model.OcrStatus
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -35,6 +40,9 @@ class TejasMigrationTest {
     private val testDbNameV1To2 = "tejas_migration_1_to_2_test.db"
     private val testDbNameV2To3 = "tejas_migration_2_to_3_test.db"
     private val testDbNameV3To4 = "tejas_migration_3_to_4_test.db"
+    private val testDbNameV4To5 = "tejas_migration_4_to_5_test.db"
+    private val testDbNameV5To6 = "tejas_migration_5_to_6_test.db"
+    private val testDbNameV6To7 = "tejas_migration_6_to_7_test.db"
 
     @get:Rule
     val helper: MigrationTestHelper = MigrationTestHelper(
@@ -102,7 +110,7 @@ class TejasMigrationTest {
             TejasDatabase::class.java,
             testDbNameV1To2
         )
-            .addMigrations(TejasMigrations.MIGRATION_1_2, TejasMigrations.MIGRATION_2_3, TejasMigrations.MIGRATION_3_4)
+            .addMigrations(TejasMigrations.MIGRATION_1_2, TejasMigrations.MIGRATION_2_3, TejasMigrations.MIGRATION_3_4, TejasMigrations.MIGRATION_4_5, TejasMigrations.MIGRATION_5_6, TejasMigrations.MIGRATION_6_7)
             .build()
 
         try {
@@ -203,7 +211,7 @@ class TejasMigrationTest {
             TejasDatabase::class.java,
             testDbNameV2To3
         )
-            .addMigrations(TejasMigrations.MIGRATION_1_2, TejasMigrations.MIGRATION_2_3, TejasMigrations.MIGRATION_3_4)
+            .addMigrations(TejasMigrations.MIGRATION_1_2, TejasMigrations.MIGRATION_2_3, TejasMigrations.MIGRATION_3_4, TejasMigrations.MIGRATION_4_5, TejasMigrations.MIGRATION_5_6, TejasMigrations.MIGRATION_6_7)
             .build()
 
         try {
@@ -363,7 +371,10 @@ class TejasMigrationTest {
             .addMigrations(
                 TejasMigrations.MIGRATION_1_2,
                 TejasMigrations.MIGRATION_2_3,
-                TejasMigrations.MIGRATION_3_4
+                TejasMigrations.MIGRATION_3_4,
+                TejasMigrations.MIGRATION_4_5,
+                TejasMigrations.MIGRATION_5_6,
+                TejasMigrations.MIGRATION_6_7
             )
             .build()
 
@@ -431,6 +442,355 @@ class TejasMigrationTest {
         } finally {
             roomDb.close()
             targetContext.deleteDatabase(testDbNameV3To4)
+        }
+    }
+
+    @Test
+    fun migrate4To5_preservesExistingDataAndCreatesDocumentsTable() = runBlocking {
+        val targetContext = assertIsolatedTargetPackage()
+        targetContext.deleteDatabase(testDbNameV4To5)
+
+        // 1. Create v4 database with existing records including notes & FTS4
+        helper.createDatabase(testDbNameV4To5, 4).apply {
+            execSQL(
+                """
+                INSERT INTO tasks (id, title, description, priority, is_completed, due_at_millis, created_at_millis, updated_at_millis)
+                VALUES (1, 'v4 Task', 'Preserved across v4->v5', 'MEDIUM', 0, NULL, 1700000000000, 1700000000000)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO reminders (id, title, notes, trigger_at_millis, is_completed, repeat_rule, created_at_millis)
+                VALUES (2, 'test', '', 1700005000000, 0, 'NONE', 1700000000000)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO notes (id, title, content, category, tags, is_pinned, is_archived, is_trashed, trashed_at_millis, created_at_millis, updated_at_millis)
+                VALUES (1, 'v4 Note', 'Preserved note with FTS4 search', 'PERSONAL', 'v4', 1, 0, 0, NULL, 1700000000000, 1700000000000)
+                """.trimIndent()
+            )
+            close()
+        }
+
+        // 2. Run MIGRATION_4_5 and validate exported v5 schema
+        val migratedSqlDb = helper.runMigrationsAndValidate(
+            testDbNameV4To5,
+            5,
+            true,
+            TejasMigrations.MIGRATION_4_5
+        )
+        migratedSqlDb.query("PRAGMA integrity_check").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("ok", cursor.getString(0))
+        }
+        migratedSqlDb.query("PRAGMA foreign_key_check").use { cursor ->
+            assertFalse("Unexpected foreign key violation after v4->v5 migration", cursor.moveToFirst())
+        }
+        migratedSqlDb.close()
+
+        // 3. Open as Room v5 database and verify preserved v4 records + documents CRUD & unique SHA-256
+        val roomDb = Room.databaseBuilder(
+            targetContext,
+            TejasDatabase::class.java,
+            testDbNameV4To5
+        )
+            .addMigrations(
+                TejasMigrations.MIGRATION_1_2,
+                TejasMigrations.MIGRATION_2_3,
+                TejasMigrations.MIGRATION_3_4,
+                TejasMigrations.MIGRATION_4_5,
+                TejasMigrations.MIGRATION_5_6,
+                TejasMigrations.MIGRATION_6_7
+            )
+            .build()
+
+        try {
+            assertEquals("v4 Task", roomDb.taskDao().getById(1L)?.title)
+            assertEquals("test", roomDb.reminderDao().getById(2L)?.title)
+            assertEquals("v4 Note", roomDb.noteDao().getById(1L)?.title)
+            assertEquals(1, roomDb.noteDao().searchActiveNotesFts("FTS4*").first().size)
+
+            val docDao = roomDb.documentDao()
+            val sha = "a".repeat(64)
+            val docId = docDao.insert(
+                DocumentEntity(
+                    title = "Syllabus",
+                    originalFileName = "syllabus.pdf",
+                    mimeType = "application/pdf",
+                    fileExtension = "pdf",
+                    category = DocumentCategory.EDUCATION,
+                    fileSizeBytes = 4096L,
+                    sha256Hash = sha,
+                    localFilePath = "/data/user/0/com.prem.tejas.migrationtest/files/documents/$sha.pdf",
+                    sourceDisplayName = "syllabus.pdf",
+                    importedAtMillis = 1700000000000L,
+                    updatedAtMillis = 1700000000000L,
+                    isFileMissing = false
+                )
+            )
+            assertTrue(docId > 0L)
+            assertNotNull(docDao.getBySha256(sha))
+
+            // Verify unique index on sha256_hash rejects duplicate hash
+            try {
+                docDao.insert(
+                    DocumentEntity(
+                        title = "Duplicate Syllabus",
+                        originalFileName = "copy.pdf",
+                        mimeType = "application/pdf",
+                        fileExtension = "pdf",
+                        category = DocumentCategory.OTHER,
+                        fileSizeBytes = 4096L,
+                        sha256Hash = sha,
+                        localFilePath = "/data/user/0/com.prem.tejas.migrationtest/files/documents/dup.pdf",
+                        sourceDisplayName = "copy.pdf",
+                        importedAtMillis = 1700001000000L,
+                        updatedAtMillis = 1700001000000L,
+                        isFileMissing = false
+                    )
+                )
+                fail("Expected SQLiteConstraintException for duplicate sha256_hash")
+            } catch (_: SQLiteConstraintException) {
+                // Expected unique constraint enforcement
+            }
+
+            docDao.rename(docId, "Updated Syllabus", 1700002000000L)
+            docDao.updateCategory(docId, DocumentCategory.WORK, 1700003000000L)
+            docDao.updateMissingStatus(docId, true)
+            val updated = docDao.getById(docId)
+            assertEquals("Updated Syllabus", updated?.title)
+            assertEquals(DocumentCategory.WORK, updated?.category)
+            assertTrue(updated?.isFileMissing == true)
+
+            docDao.deleteById(docId)
+            assertNull(docDao.getById(docId))
+
+            roomDb.openHelper.readableDatabase.query("PRAGMA integrity_check").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("ok", cursor.getString(0))
+            }
+        } finally {
+            roomDb.close()
+            targetContext.deleteDatabase(testDbNameV4To5)
+        }
+    }
+
+    @Test
+    fun migrate5To6_preservesExistingDataAndCreatesOcrTables() = runBlocking {
+        val targetContext = assertIsolatedTargetPackage()
+        targetContext.deleteDatabase(testDbNameV5To6)
+
+        // 1. Create v5 database with existing records including documents and notes
+        helper.createDatabase(testDbNameV5To6, 5).apply {
+            execSQL(
+                """
+                INSERT INTO reminders (id, title, notes, trigger_at_millis, is_completed, repeat_rule, created_at_millis)
+                VALUES (2, 'test', '', 1700005000000, 0, 'NONE', 1700000000000)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO notes (id, title, content, category, tags, is_pinned, is_archived, is_trashed, trashed_at_millis, created_at_millis, updated_at_millis)
+                VALUES (1, 'v5 Note', 'Preserved note across v5->v6', 'PERSONAL', 'v5', 1, 0, 0, NULL, 1700000000000, 1700000000000)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO documents (id, title, original_file_name, mime_type, file_extension, category, file_size_bytes, sha256_hash, local_file_path, source_display_name, imported_at_millis, updated_at_millis, is_file_missing)
+                VALUES (1, 'v5 Scanned Doc', 'scan.pdf', 'application/pdf', 'pdf', 'EDUCATION', 2048, '${"c".repeat(64)}', '/tmp/scan.pdf', 'scan.pdf', 1700000000000, 1700000000000, 0)
+                """.trimIndent()
+            )
+            close()
+        }
+
+        // 2. Run MIGRATION_5_6 and validate exported v6 schema
+        val migratedSqlDb = helper.runMigrationsAndValidate(
+            testDbNameV5To6,
+            6,
+            true,
+            TejasMigrations.MIGRATION_5_6
+        )
+        migratedSqlDb.query("PRAGMA integrity_check").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("ok", cursor.getString(0))
+        }
+        migratedSqlDb.query("PRAGMA foreign_key_check").use { cursor ->
+            assertFalse("Unexpected foreign key violation after v5->v6 migration", cursor.moveToFirst())
+        }
+        migratedSqlDb.close()
+
+        // 3. Open as Room v6 database and verify preserved v5 records + OCR tables + cascade delete
+        val roomDb = Room.databaseBuilder(
+            targetContext,
+            TejasDatabase::class.java,
+            testDbNameV5To6
+        )
+            .addMigrations(
+                TejasMigrations.MIGRATION_1_2,
+                TejasMigrations.MIGRATION_2_3,
+                TejasMigrations.MIGRATION_3_4,
+                TejasMigrations.MIGRATION_4_5,
+                TejasMigrations.MIGRATION_5_6,
+                TejasMigrations.MIGRATION_6_7
+            )
+            .build()
+
+        try {
+            assertEquals("test", roomDb.reminderDao().getById(2L)?.title)
+            assertEquals("v5 Note", roomDb.noteDao().getById(1L)?.title)
+            assertEquals("v5 Scanned Doc", roomDb.documentDao().getById(1L)?.title)
+
+            val ocrDao = roomDb.ocrDao()
+            ocrDao.upsertStatus(
+                DocumentOcrStatusEntity(
+                    documentId = 1L,
+                    status = OcrStatus.COMPLETED,
+                    currentPage = 1,
+                    totalPages = 1,
+                    processedPages = 1,
+                    errorMessage = null,
+                    updatedAtMillis = 1700001000000L,
+                    engineVersion = "mlkit-16.0.1"
+                )
+            )
+            ocrDao.upsertPage(
+                DocumentOcrPageEntity(
+                    documentId = 1L,
+                    pageNumber = 1,
+                    recognizedText = "Recognized offline text",
+                    processedAtMillis = 1700001000000L,
+                    engineVersion = "mlkit-16.0.1"
+                )
+            )
+            assertEquals(OcrStatus.COMPLETED, ocrDao.getStatus(1L)?.status)
+            assertEquals(1, ocrDao.getPagesOnce(1L).size)
+
+            // Deleting parent document must cascade delete OCR status & pages
+            roomDb.documentDao().deleteById(1L)
+            assertNull(ocrDao.getStatus(1L))
+            assertTrue(ocrDao.getPagesOnce(1L).isEmpty())
+
+            roomDb.openHelper.readableDatabase.query("PRAGMA integrity_check").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("ok", cursor.getString(0))
+            }
+        } finally {
+            roomDb.close()
+            targetContext.deleteDatabase(testDbNameV5To6)
+        }
+    }
+
+    @Test
+    fun migrate6To7_preservesExistingDataAndIndexesOcrPages() = runBlocking {
+        val targetContext = assertIsolatedTargetPackage()
+        targetContext.deleteDatabase(testDbNameV6To7)
+
+        // 1. Create v6 database with existing note, document, and pre-existing OCR page text
+        helper.createDatabase(testDbNameV6To7, 6).apply {
+            execSQL(
+                """
+                INSERT INTO reminders (id, title, notes, trigger_at_millis, is_completed, repeat_rule, created_at_millis)
+                VALUES (2, 'test', '', 1700005000000, 0, 'NONE', 1700000000000)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO notes (id, title, content, category, tags, is_pinned, is_archived, is_trashed, trashed_at_millis, created_at_millis, updated_at_millis)
+                VALUES (1, 'v6 Note', 'Offline search note content', 'WORK', 'offline', 0, 0, 0, NULL, 1700000000000, 1700000000000)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO documents (id, title, original_file_name, mime_type, file_extension, category, file_size_bytes, sha256_hash, local_file_path, source_display_name, imported_at_millis, updated_at_millis, is_file_missing)
+                VALUES (1, 'v6 Scanned Statement', 'statement.pdf', 'application/pdf', 'pdf', 'FINANCE', 2048, 'sha6to7', '/data/user/0/com.prem.tejas/files/documents/statement.pdf', 'statement.pdf', 1700000000000, 1700000000000, 0)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO document_ocr_status (document_id, status, current_page, total_pages, processed_pages, error_message, updated_at_millis, engine_version)
+                VALUES (1, 'COMPLETED', 1, 1, 1, NULL, 1700000500000, 'mlkit-16.0.1')
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO document_ocr_pages (id, document_id, page_number, recognized_text, processed_at_millis, engine_version)
+                VALUES (1, 1, 1, 'Quarterly reconciliation statement balance 5151', 1700000500000, 'mlkit-16.0.1')
+                """.trimIndent()
+            )
+            close()
+        }
+
+        // 2. Run MIGRATION_6_7 and validate exported v7 schema
+        val migratedSqlDb = helper.runMigrationsAndValidate(
+            testDbNameV6To7,
+            7,
+            true,
+            TejasMigrations.MIGRATION_6_7
+        )
+        migratedSqlDb.query("PRAGMA integrity_check").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("ok", cursor.getString(0))
+        }
+        migratedSqlDb.query("PRAGMA foreign_key_check").use { cursor ->
+            assertFalse("Unexpected foreign key violation after v6->v7 migration", cursor.moveToFirst())
+        }
+        migratedSqlDb.close()
+
+        // 3. Open as Room v7 database and verify pre-existing OCR text is searchable + triggers stay synced
+        val roomDb = Room.databaseBuilder(
+            targetContext,
+            TejasDatabase::class.java,
+            testDbNameV6To7
+        )
+            .addMigrations(
+                TejasMigrations.MIGRATION_1_2,
+                TejasMigrations.MIGRATION_2_3,
+                TejasMigrations.MIGRATION_3_4,
+                TejasMigrations.MIGRATION_4_5,
+                TejasMigrations.MIGRATION_5_6,
+                TejasMigrations.MIGRATION_6_7
+            )
+            .build()
+
+        try {
+            val searchDao = roomDb.knowledgeSearchDao()
+
+            // Existing v6 OCR row must be searchable immediately after migration
+            val migratedMatches = searchDao.searchOcrPagesFts("reconciliation*")
+            assertEquals(1, migratedMatches.size)
+            assertEquals(1L, migratedMatches.first().documentId)
+            assertEquals(1, migratedMatches.first().pageNumber)
+
+            // Existing Notes FTS still works
+            assertEquals(1, searchDao.searchActiveNotesFts("Offline*").size)
+
+            // Insert new OCR page and verify trigger indexes it
+            roomDb.ocrDao().upsertPage(
+                DocumentOcrPageEntity(
+                    documentId = 1L,
+                    pageNumber = 2,
+                    recognizedText = "Second page warranty certificate",
+                    processedAtMillis = 1700000600000L,
+                    engineVersion = "mlkit-16.0.1"
+                )
+            )
+            val page2Matches = searchDao.searchOcrPagesFts("warranty*")
+            assertEquals(1, page2Matches.size)
+            assertEquals(2, page2Matches.first().pageNumber)
+
+            // Deleting parent document cascades to OCR pages and cleans FTS index
+            roomDb.documentDao().deleteById(1L)
+            assertTrue(searchDao.searchOcrPagesFts("reconciliation*").isEmpty())
+            assertTrue(searchDao.searchOcrPagesFts("warranty*").isEmpty())
+
+            roomDb.openHelper.readableDatabase.query("PRAGMA integrity_check").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("ok", cursor.getString(0))
+            }
+        } finally {
+            roomDb.close()
+            targetContext.deleteDatabase(testDbNameV6To7)
         }
     }
 }
