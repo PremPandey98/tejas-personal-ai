@@ -1,7 +1,19 @@
 package com.prem.tejas.ui.screens.storage
 
+import android.Manifest
+import android.app.AppOpsManager
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.os.Process
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -27,22 +40,31 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SdStorage
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -174,7 +196,10 @@ fun StorageScreen(
                     }
 
                     item(key = "storage_categories") {
-                        StorageCategoriesCard(categories = snapshot.categories)
+                        StorageCategoriesCard(
+                            categories = snapshot.categories,
+                            onPermissionsUpdated = { viewModel.refresh() }
+                        )
                     }
 
                     item(key = "tejas_app_storage") {
@@ -497,10 +522,70 @@ private fun StorageVolumesCard(volumes: List<StorageVolumeInfo>) {
 }
 
 @Composable
-private fun StorageCategoriesCard(categories: List<StorageCategoryInfo>) {
+private fun StorageCategoriesCard(
+    categories: List<StorageCategoryInfo>,
+    onPermissionsUpdated: () -> Unit
+) {
     val colors = TejasTheme.colors
+    val context = LocalContext.current
+
+    val mediaPermissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        arrayOf(
+            Manifest.permission.READ_MEDIA_IMAGES,
+            Manifest.permission.READ_MEDIA_VIDEO,
+            Manifest.permission.READ_MEDIA_AUDIO
+        )
+    } else {
+        arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+    }
+    val hasMediaAccess = mediaPermissions.all { perm ->
+        ContextCompat.checkSelfPermission(context, perm) == PackageManager.PERMISSION_GRANTED
+    }
+    val hasAllFilesAccess = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        Environment.isExternalStorageManager()
+    } else {
+        hasMediaAccess
+    }
+    val hasUsageAccess = runCatching {
+        val appOps = context.getSystemService(AppOpsManager::class.java)
+        appOps?.unsafeCheckOpNoThrow(
+            AppOpsManager.OPSTR_GET_USAGE_STATS,
+            Process.myUid(),
+            context.packageName
+        ) == AppOpsManager.MODE_ALLOWED
+    }.getOrDefault(false)
+
+    val mediaLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        onPermissionsUpdated()
+    }
+
+    val allPermissionsGranted = hasMediaAccess && hasAllFilesAccess && hasUsageAccess
+    var showWithoutFullPermissions by rememberSaveable { mutableStateOf(false) }
+    val showCategoryList = allPermissionsGranted || showWithoutFullPermissions
+
+    fun launchNextMissingPermission() {
+        when {
+            !hasMediaAccess -> mediaLauncher.launch(mediaPermissions)
+            !hasAllFilesAccess && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> {
+                val intent = Intent(
+                    Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                    Uri.parse("package:${context.packageName}")
+                )
+                runCatching { context.startActivity(intent) }.onFailure {
+                    context.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                }
+            }
+            !hasUsageAccess -> {
+                context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+            }
+        }
+    }
+
     SpatialGlassCard(modifier = Modifier.fillMaxWidth()) {
         Row(
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(TejasSpacing.sm)
         ) {
@@ -510,59 +595,148 @@ private fun StorageCategoriesCard(categories: List<StorageCategoryInfo>) {
                 tint = colors.accentSecondary,
                 modifier = Modifier.size(20.dp)
             )
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Storage Categories",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Scoped-storage safe (partial/unavailable without broad permissions)",
+                    text = when {
+                        allPermissionsGranted -> "All storage & app usage permissions granted"
+                        showCategoryList -> "Showing currently accessible categories"
+                        else -> "Permissions required to view all categories"
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textSecondary
                 )
             }
+            if (showCategoryList && !allPermissionsGranted) {
+                TextButton(onClick = { showWithoutFullPermissions = false }) {
+                    Text("Permissions")
+                }
+            }
         }
         Spacer(modifier = Modifier.height(TejasSpacing.md))
 
-        Column(verticalArrangement = Arrangement.spacedBy(TejasSpacing.sm)) {
-            categories.forEach { category ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = category.label,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = category.note,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.textSecondary
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(TejasSpacing.sm))
-                    val valueText = when (category.measurementType) {
-                        StorageMeasurementType.MEASURED -> StorageMapper.formatBytesReadable(category.sizeBytes)
-                        StorageMeasurementType.PARTIAL_OR_ESTIMATED -> {
-                            val size = StorageMapper.formatBytesReadable(category.sizeBytes)
-                            val count = category.itemCount
-                            if (count != null) "$size ($count)" else size
-                        }
-                        StorageMeasurementType.NOT_AVAILABLE -> "Not available"
-                    }
-                    Text(
-                        text = valueText,
-                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = if (category.measurementType == StorageMeasurementType.NOT_AVAILABLE) {
-                            colors.textSecondary
-                        } else {
-                            colors.accentPrimary
-                        }
+        if (!showCategoryList) {
+            Text(
+                text = "To view all storage categories (Applications, Images, Videos, Audio, Downloads, Documents, and Other files), grant the permissions below:",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary
+            )
+            Spacer(modifier = Modifier.height(TejasSpacing.sm))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(TejasSpacing.xs)
+            ) {
+                FilterChip(
+                    selected = hasMediaAccess,
+                    onClick = {
+                        if (!hasMediaAccess) mediaLauncher.launch(mediaPermissions)
+                    },
+                    label = { Text(if (hasMediaAccess) "Media: Granted" else "Media Access") },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = colors.accentPrimary.copy(alpha = 0.16f),
+                        selectedLabelColor = colors.accentPrimary
                     )
+                )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    FilterChip(
+                        selected = hasAllFilesAccess,
+                        onClick = {
+                            if (!hasAllFilesAccess) {
+                                val intent = Intent(
+                                    Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                                    Uri.parse("package:${context.packageName}")
+                                )
+                                runCatching { context.startActivity(intent) }.onFailure {
+                                    context.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                                }
+                            }
+                        },
+                        label = { Text(if (hasAllFilesAccess) "All Files: Granted" else "All Files Access") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = colors.accentPrimary.copy(alpha = 0.16f),
+                            selectedLabelColor = colors.accentPrimary
+                        )
+                    )
+                }
+                FilterChip(
+                    selected = hasUsageAccess,
+                    onClick = {
+                        if (!hasUsageAccess) {
+                            context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                        }
+                    },
+                    label = { Text(if (hasUsageAccess) "Usage: Granted" else "Usage Access") },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = colors.accentPrimary.copy(alpha = 0.16f),
+                        selectedLabelColor = colors.accentPrimary
+                    )
+                )
+            }
+
+            Spacer(modifier = Modifier.height(TejasSpacing.md))
+
+            TejasPrimaryButton(
+                text = "Grant Permissions",
+                onClick = ::launchNextMissingPermission,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = Modifier.height(TejasSpacing.xs))
+            OutlinedButton(
+                onClick = { showWithoutFullPermissions = true },
+                shape = TejasShapeTokens.ButtonShape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = TejasSpacing.minTouchTarget)
+            ) {
+                Text("Show Available Data Now")
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(TejasSpacing.sm)) {
+                categories.forEach { category ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = category.label,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = category.note,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.textSecondary
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(TejasSpacing.sm))
+                        val valueText = when (category.measurementType) {
+                            StorageMeasurementType.MEASURED,
+                            StorageMeasurementType.PARTIAL_OR_ESTIMATED -> {
+                                val size = StorageMapper.formatBytesReadable(category.sizeBytes)
+                                val count = category.itemCount
+                                if (count != null) "$size ($count)" else size
+                            }
+                            StorageMeasurementType.NOT_AVAILABLE -> "Not available"
+                        }
+                        Text(
+                            text = valueText,
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = if (category.measurementType == StorageMeasurementType.NOT_AVAILABLE) {
+                                colors.textSecondary
+                            } else {
+                                colors.accentPrimary
+                            }
+                        )
+                    }
                 }
             }
         }
