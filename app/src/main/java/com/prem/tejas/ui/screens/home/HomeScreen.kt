@@ -4,8 +4,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prem.tejas.ui.screens.home.components.AssistantCard
 import com.prem.tejas.ui.screens.home.components.DeviceStatusPreview
 import com.prem.tejas.ui.screens.home.components.GreetingSection
@@ -19,12 +28,29 @@ fun HomeScreen(
     onNotificationClick: () -> Unit,
     onAssistantClick: () -> Unit,
     onQuickActionClick: (QuickActionItem) -> Unit,
-    onOverviewMetricClick: (OverviewMetric) -> Unit,
-    onDeviceStatusClick: () -> Unit,
+    onDashboardDestinationClick: (HomeDashboardDestination) -> Unit,
     modifier: Modifier = Modifier,
-    onAssistantSuggestionClick: (String) -> Unit = { onAssistantClick() }
+    listState: LazyListState = rememberLazyListState(),
+    onAssistantSuggestionClick: (String) -> Unit = { onAssistantClick() },
+    viewModel: HomeViewModel = hiltViewModel()
 ) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.onResume()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             horizontal = TejasSpacing.screenHorizontal,
@@ -41,6 +67,7 @@ fun HomeScreen(
         item(key = "assistant_card") {
             AssistantCard(
                 onClick = onAssistantClick,
+                showSuggestions = uiState.allowAssistantSuggestions,
                 onSuggestionClick = onAssistantSuggestionClick
             )
         }
@@ -52,16 +79,15 @@ fun HomeScreen(
         }
         item(key = "today_overview") {
             TodayOverviewSection(
-                metrics = HomeSampleData.todayOverview,
-                onMetricClick = onOverviewMetricClick
+                summary = uiState.today,
+                onDestinationClick = onDashboardDestinationClick
             )
         }
         item(key = "device_status_preview") {
             DeviceStatusPreview(
-                metrics = HomeSampleData.deviceStatusSample,
-                onClick = onDeviceStatusClick
+                deviceSummary = uiState.device,
+                onDestinationClick = onDashboardDestinationClick
             )
         }
     }
 }
-

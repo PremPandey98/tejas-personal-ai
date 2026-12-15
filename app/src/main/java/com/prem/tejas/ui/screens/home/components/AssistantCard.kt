@@ -48,6 +48,7 @@ private val AssistantQuickSuggestions = listOf(
 fun AssistantCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showSuggestions: Boolean = true,
     onSuggestionClick: (String) -> Unit = { onClick() }
 ) {
     val colors = TejasTheme.colors
@@ -122,31 +123,33 @@ fun AssistantCard(
             )
         }
 
-        Spacer(modifier = Modifier.height(TejasSpacing.lg))
+        if (showSuggestions) {
+            Spacer(modifier = Modifier.height(TejasSpacing.lg))
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(TejasSpacing.sm)
-        ) {
-            AssistantQuickSuggestions.forEach { suggestion ->
-                Surface(
-                    onClick = { onSuggestionClick(suggestion) },
-                    modifier = Modifier.defaultMinSize(minHeight = 36.dp),
-                    shape = CircleShape,
-                    color = colors.surfaceElevated.copy(alpha = 0.85f),
-                    border = BorderStroke(1.dp, colors.borderSubtle)
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.padding(horizontal = TejasSpacing.md, vertical = TejasSpacing.xs)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(TejasSpacing.sm)
+            ) {
+                AssistantQuickSuggestions.forEach { suggestion ->
+                    Surface(
+                        onClick = { onSuggestionClick(suggestion) },
+                        modifier = Modifier.defaultMinSize(minHeight = 36.dp),
+                        shape = CircleShape,
+                        color = colors.surfaceElevated.copy(alpha = 0.85f),
+                        border = BorderStroke(1.dp, colors.borderSubtle)
                     ) {
-                        Text(
-                            text = suggestion,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = TejasSpacing.md, vertical = TejasSpacing.xs)
+                        ) {
+                            Text(
+                                text = suggestion,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
                 }
             }
