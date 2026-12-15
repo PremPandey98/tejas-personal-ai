@@ -14,6 +14,7 @@ import com.prem.tejas.data.local.dao.HabitScheduleHistoryDao
 import com.prem.tejas.data.local.dao.KnowledgeSearchDao
 import com.prem.tejas.data.local.dao.NoteDao
 import com.prem.tejas.data.local.dao.OcrDao
+import com.prem.tejas.data.local.dao.ProfileDao
 import com.prem.tejas.data.local.dao.ReminderDao
 import com.prem.tejas.data.local.dao.TaskDao
 import com.prem.tejas.data.local.dao.TimelineDao
@@ -29,9 +30,13 @@ import com.prem.tejas.data.local.entity.HabitEntity
 import com.prem.tejas.data.local.entity.HabitScheduleHistoryEntity
 import com.prem.tejas.data.local.entity.NoteEntity
 import com.prem.tejas.data.local.entity.NoteFtsEntity
+import com.prem.tejas.data.local.entity.ProfileEntryEntity
+import com.prem.tejas.data.local.entity.ProfileLearningMethodEntity
+import com.prem.tejas.data.local.entity.ProfileMemoryEntity
 import com.prem.tejas.data.local.entity.ReminderEntity
 import com.prem.tejas.data.local.entity.TaskEntity
 import com.prem.tejas.data.local.entity.TimelineEventEntity
+import com.prem.tejas.data.local.entity.UserProfileEntity
 
 @Database(
     entities = [
@@ -49,9 +54,13 @@ import com.prem.tejas.data.local.entity.TimelineEventEntity
         DocumentEntity::class,
         DocumentOcrStatusEntity::class,
         DocumentOcrPageEntity::class,
-        DocumentOcrPageFtsEntity::class
+        DocumentOcrPageFtsEntity::class,
+        UserProfileEntity::class,
+        ProfileEntryEntity::class,
+        ProfileLearningMethodEntity::class,
+        ProfileMemoryEntity::class
     ],
-    version = 7,
+    version = 11,
     exportSchema = true
 )
 @TypeConverters(TejasTypeConverters::class)
@@ -69,6 +78,7 @@ abstract class TejasDatabase : RoomDatabase() {
     abstract fun documentDao(): DocumentDao
     abstract fun ocrDao(): OcrDao
     abstract fun knowledgeSearchDao(): KnowledgeSearchDao
+    abstract fun profileDao(): ProfileDao
 
     companion object {
         const val DATABASE_NAME = "tejas_database.db"

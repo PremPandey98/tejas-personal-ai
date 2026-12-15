@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.AddComment
 import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.MicNone
+import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,18 +38,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.prem.tejas.domain.model.ResolvedAssistantConfig
 import com.prem.tejas.ui.components.SpatialGlassCard
 import com.prem.tejas.ui.components.TejasAiOrb
 import com.prem.tejas.ui.components.TejasWaveform
@@ -60,37 +61,24 @@ import com.prem.tejas.ui.theme.TejasTheme
 @Composable
 fun AssistantScreen(
     onShowNotice: (String) -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewModel: AssistantViewModel = hiltViewModel()
 ) {
-    var messages by remember { mutableStateOf(AssistantSampleData.initialMessages) }
-    var inputText by rememberSaveable { mutableStateOf("") }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
 
-    LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) {
-            listState.animateScrollToItem(messages.lastIndex)
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is AssistantUiEvent.ShowNotice -> onShowNotice(event.message)
+            }
         }
     }
 
-    fun sendPrompt(prompt: String) {
-        val trimmed = prompt.trim()
-        if (trimmed.isEmpty()) return
-        val nextId = messages.size + 1
-        val userMsg = AssistantMessage(
-            id = "u_$nextId",
-            text = trimmed,
-            isUser = true,
-            timestamp = "Now"
-        )
-        val demoReply = AssistantMessage(
-            id = "a_$nextId",
-            text = "[Demo Response] Received \"$trimmed\". Real local/cloud AI reasoning is not connected yet.",
-            isUser = false,
-            timestamp = "Now",
-            isDemo = true
-        )
-        messages = messages + userMsg + demoReply
-        inputText = ""
+    LaunchedEffect(uiState.messages.size) {
+        if (uiState.messages.isNotEmpty()) {
+            listState.animateScrollToItem(uiState.messages.lastIndex)
+        }
     }
 
     Column(
@@ -99,16 +87,15 @@ fun AssistantScreen(
             .padding(horizontal = TejasSpacing.screenHorizontal)
     ) {
         AssistantHeader(
-            onNewConversation = {
-                messages = emptyList()
-                onShowNotice("Started a new demo conversation")
-            },
+            resolvedConfig = uiState.resolvedConfig,
+            onNewConversation = viewModel::startNewConversation,
             modifier = Modifier.padding(vertical = TejasSpacing.md)
         )
 
-        if (messages.isEmpty()) {
+        if (uiState.messages.isEmpty()) {
             AssistantEmptyState(
-                onPromptClick = { sendPrompt(it) },
+                showSuggestedPrompts = uiState.resolvedConfig.proactivityPolicy.allowUnsolicitedSuggestions,
+                onPromptClick = viewModel::sendPrompt,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
@@ -123,7 +110,7 @@ fun AssistantScreen(
                 verticalArrangement = Arrangement.spacedBy(TejasSpacing.md)
             ) {
                 items(
-                    items = messages,
+                    items = uiState.messages,
                     key = { it.id }
                 ) { message ->
                     AssistantMessageBubble(message = message)
@@ -132,11 +119,13 @@ fun AssistantScreen(
         }
 
         AssistantComposer(
-            value = inputText,
-            onValueChange = { inputText = it },
-            onSend = { sendPrompt(inputText) },
+            value = uiState.inputText,
+            voiceAllowed = uiState.resolvedConfig.voicePolicy.isVoiceInputAllowed,
+            voiceModeLabel = uiState.resolvedConfig.voicePolicy.mode.label,
+            onValueChange = viewModel::updateInputText,
+            onSend = { viewModel.sendPrompt() },
             onAttachmentClick = { onShowNotice("Attachments — Coming soon") },
-            onMicClick = { onShowNotice("Voice input — Coming soon") },
+            onMicClick = viewModel::onVoiceInputRequested,
             modifier = Modifier.padding(top = TejasSpacing.sm, bottom = TejasSpacing.xs)
         )
     }
@@ -144,10 +133,23 @@ fun AssistantScreen(
 
 @Composable
 private fun AssistantHeader(
+    resolvedConfig: ResolvedAssistantConfig,
     onNewConversation: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = TejasTheme.colors
+    val configSummary = buildString {
+        append(resolvedConfig.preferredLanguage.displayName)
+        append(" · ")
+        append(resolvedConfig.communicationStyle.label)
+        append(" · ")
+        append(resolvedConfig.responseLength.label)
+        append(" · ")
+        append(resolvedConfig.proactivityPolicy.level.label)
+        if (!resolvedConfig.voicePolicy.isVoiceInputAllowed) {
+            append(" · Text Only")
+        }
+    }
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -181,7 +183,7 @@ private fun AssistantHeader(
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    text = "Demo workspace · No LLM connected",
+                    text = configSummary,
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.mutedLavender
                 )
@@ -212,6 +214,7 @@ private fun AssistantHeader(
 
 @Composable
 private fun AssistantEmptyState(
+    showSuggestedPrompts: Boolean,
     onPromptClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -248,33 +251,39 @@ private fun AssistantEmptyState(
             )
             Spacer(modifier = Modifier.height(TejasSpacing.xs))
             Text(
-                text = "Try a sample prompt below to preview the local demo chat.",
+                text = if (showSuggestedPrompts) {
+                    "Try a sample prompt below to preview the local demo chat."
+                } else {
+                    "On-Demand mode is active — type a prompt below whenever you need TEJAS."
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.mutedLavender,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(TejasSpacing.lg))
-            Column(verticalArrangement = Arrangement.spacedBy(TejasSpacing.sm)) {
-                AssistantSampleData.suggestedPrompts.forEach { prompt ->
-                    Surface(
-                        onClick = { onPromptClick(prompt) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = TejasSpacing.minTouchTarget),
-                        shape = TejasShapeTokens.ButtonShape,
-                        color = colors.purpleSurface.copy(alpha = 0.55f),
-                        border = BorderStroke(1.dp, colors.glassBorderCyan.copy(alpha = 0.35f))
-                    ) {
-                        Box(
-                            modifier = Modifier.padding(horizontal = TejasSpacing.lg, vertical = TejasSpacing.md),
-                            contentAlignment = Alignment.CenterStart
+            if (showSuggestedPrompts) {
+                Spacer(modifier = Modifier.height(TejasSpacing.lg))
+                Column(verticalArrangement = Arrangement.spacedBy(TejasSpacing.sm)) {
+                    AssistantSampleData.suggestedPrompts.forEach { prompt ->
+                        Surface(
+                            onClick = { onPromptClick(prompt) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = TejasSpacing.minTouchTarget),
+                            shape = TejasShapeTokens.ButtonShape,
+                            color = colors.purpleSurface.copy(alpha = 0.55f),
+                            border = BorderStroke(1.dp, colors.glassBorderCyan.copy(alpha = 0.35f))
                         ) {
-                            Text(
-                                text = prompt,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = colors.brandCyan
-                            )
+                            Box(
+                                modifier = Modifier.padding(horizontal = TejasSpacing.lg, vertical = TejasSpacing.md),
+                                contentAlignment = Alignment.CenterStart
+                            ) {
+                                Text(
+                                    text = prompt,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = colors.brandCyan
+                                )
+                            }
                         }
                     }
                 }
@@ -362,6 +371,8 @@ private fun AssistantMessageBubble(
 @Composable
 private fun AssistantComposer(
     value: String,
+    voiceAllowed: Boolean,
+    voiceModeLabel: String,
     onValueChange: (String) -> Unit,
     onSend: () -> Unit,
     onAttachmentClick: () -> Unit,
@@ -419,15 +430,21 @@ private fun AssistantComposer(
 
             IconButton(
                 onClick = onMicClick,
-                modifier = Modifier.defaultMinSize(
-                    minWidth = TejasSpacing.minTouchTarget,
-                    minHeight = TejasSpacing.minTouchTarget
-                )
+                modifier = Modifier
+                    .defaultMinSize(
+                        minWidth = TejasSpacing.minTouchTarget,
+                        minHeight = TejasSpacing.minTouchTarget
+                    )
+                    .alpha(if (voiceAllowed) 1f else 0.45f)
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.MicNone,
-                    contentDescription = "Voice input",
-                    tint = colors.lavender
+                    imageVector = if (voiceAllowed) Icons.Rounded.MicNone else Icons.Rounded.MicOff,
+                    contentDescription = if (voiceAllowed) {
+                        "Voice input ($voiceModeLabel)"
+                    } else {
+                        "Voice input disabled in Text Only mode"
+                    },
+                    tint = if (voiceAllowed) colors.lavender else colors.mutedLavender
                 )
             }
 

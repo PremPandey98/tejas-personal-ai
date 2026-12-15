@@ -15,6 +15,7 @@ import com.prem.tejas.data.local.dao.HabitScheduleHistoryDao
 import com.prem.tejas.data.local.dao.KnowledgeSearchDao
 import com.prem.tejas.data.local.dao.NoteDao
 import com.prem.tejas.data.local.dao.OcrDao
+import com.prem.tejas.data.local.dao.ProfileDao
 import com.prem.tejas.data.local.dao.ReminderDao
 import com.prem.tejas.data.local.dao.TaskDao
 import com.prem.tejas.data.local.dao.TimelineDao
@@ -45,7 +46,11 @@ object DatabaseModule {
             TejasMigrations.MIGRATION_3_4,
             TejasMigrations.MIGRATION_4_5,
             TejasMigrations.MIGRATION_5_6,
-            TejasMigrations.MIGRATION_6_7
+            TejasMigrations.MIGRATION_6_7,
+            TejasMigrations.MIGRATION_7_8,
+            TejasMigrations.MIGRATION_8_9,
+            TejasMigrations.MIGRATION_9_10,
+            TejasMigrations.MIGRATION_10_11
         )
         .build()
 
@@ -100,5 +105,8 @@ object DatabaseModule {
     @Provides
     fun provideKnowledgeSearchDao(database: TejasDatabase): KnowledgeSearchDao =
         database.knowledgeSearchDao()
+
+    @Provides
+    fun provideProfileDao(database: TejasDatabase): ProfileDao = database.profileDao()
 }
 

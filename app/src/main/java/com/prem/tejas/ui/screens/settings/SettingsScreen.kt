@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MicNone
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Storage
@@ -56,6 +57,7 @@ import com.prem.tejas.ui.theme.TejasThemeMode
 fun SettingsScreen(
     themeMode: TejasThemeMode = TejasThemeMode.DARK,
     onThemeModeChange: (TejasThemeMode) -> Unit = {},
+    onOpenProfile: () -> Unit = {},
     onShowNotice: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -82,6 +84,26 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.mutedLavender
                 )
+            }
+        }
+
+        // Profile
+        item(key = "settings_profile") {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                TejasSectionHeader(title = "Profile")
+                Spacer(modifier = Modifier.height(TejasSpacing.sm))
+                SpatialGlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(0.dp)
+                ) {
+                    SettingsRowItem(
+                        icon = Icons.Rounded.Person,
+                        title = "My Profile",
+                        subtitle = "Manage your personal information",
+                        iconTint = colors.brandCyan,
+                        onClick = onOpenProfile
+                    )
+                }
             }
         }
 

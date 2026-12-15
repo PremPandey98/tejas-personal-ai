@@ -293,5 +293,120 @@ object TejasMigrations {
             )
         }
     }
+
+    val MIGRATION_7_8: Migration = object : Migration(7, 8) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `user_profile` (
+                    `id` INTEGER NOT NULL,
+                    `full_name` TEXT,
+                    `nickname` TEXT,
+                    `photo_path` TEXT,
+                    `date_of_birth` TEXT,
+                    `gender` TEXT,
+                    `location` TEXT,
+                    `occupation` TEXT,
+                    `about_me` TEXT,
+                    `email` TEXT,
+                    `phone_number` TEXT,
+                    `created_at_millis` INTEGER NOT NULL,
+                    `updated_at_millis` INTEGER NOT NULL,
+                    PRIMARY KEY(`id`)
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                """
+                INSERT OR IGNORE INTO `user_profile` (
+                    `id`,
+                    `created_at_millis`,
+                    `updated_at_millis`
+                ) VALUES (1, 0, 0)
+                """.trimIndent()
+            )
+        }
+    }
+
+    val MIGRATION_8_9: Migration = object : Migration(8, 9) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `user_profile` ADD COLUMN `preferred_language` TEXT")
+            db.execSQL("ALTER TABLE `user_profile` ADD COLUMN `communication_style` TEXT")
+            db.execSQL("ALTER TABLE `user_profile` ADD COLUMN `assistant_personality` TEXT")
+            db.execSQL("ALTER TABLE `user_profile` ADD COLUMN `response_length` TEXT")
+            db.execSQL("ALTER TABLE `user_profile` ADD COLUMN `prefer_step_by_step` INTEGER")
+            db.execSQL("ALTER TABLE `user_profile` ADD COLUMN `technical_knowledge_level` TEXT")
+            db.execSQL("ALTER TABLE `user_profile` ADD COLUMN `voice_interaction_mode` TEXT")
+            db.execSQL("ALTER TABLE `user_profile` ADD COLUMN `voice_auto_read_responses` INTEGER")
+            db.execSQL("ALTER TABLE `user_profile` ADD COLUMN `voice_response_pace` TEXT")
+            db.execSQL("ALTER TABLE `user_profile` ADD COLUMN `proactivity_level` TEXT")
+        }
+    }
+
+    val MIGRATION_9_10: Migration = object : Migration(9, 10) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `user_profile` ADD COLUMN `career_direction` TEXT")
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `profile_entries` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `profile_id` INTEGER NOT NULL,
+                    `category` TEXT NOT NULL,
+                    `value` TEXT NOT NULL,
+                    `normalized_value` TEXT NOT NULL,
+                    `created_at_millis` INTEGER NOT NULL,
+                    `updated_at_millis` INTEGER NOT NULL,
+                    FOREIGN KEY(`profile_id`) REFERENCES `user_profile`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS `index_profile_entries_profile_id_category_normalized_value` ON `profile_entries` (`profile_id`, `category`, `normalized_value`)"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_profile_entries_profile_id_category` ON `profile_entries` (`profile_id`, `category`)"
+            )
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `profile_learning_methods` (
+                    `profile_id` INTEGER NOT NULL,
+                    `method` TEXT NOT NULL,
+                    PRIMARY KEY(`profile_id`, `method`),
+                    FOREIGN KEY(`profile_id`) REFERENCES `user_profile`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent()
+            )
+        }
+    }
+
+    val MIGRATION_10_11: Migration = object : Migration(10, 11) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `user_profile` ADD COLUMN `memory_enabled` INTEGER NOT NULL DEFAULT 1")
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `profile_memories` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `profile_id` INTEGER NOT NULL,
+                    `category` TEXT NOT NULL,
+                    `title` TEXT NOT NULL,
+                    `normalized_title` TEXT NOT NULL,
+                    `content` TEXT NOT NULL,
+                    `created_at_millis` INTEGER NOT NULL,
+                    `updated_at_millis` INTEGER NOT NULL,
+                    FOREIGN KEY(`profile_id`) REFERENCES `user_profile`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS `index_profile_memories_profile_id_category_normalized_title` ON `profile_memories` (`profile_id`, `category`, `normalized_title`)"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_profile_memories_profile_id_category` ON `profile_memories` (`profile_id`, `category`)"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_profile_memories_profile_id_updated_at_millis` ON `profile_memories` (`profile_id`, `updated_at_millis`)"
+            )
+        }
+    }
 }
 

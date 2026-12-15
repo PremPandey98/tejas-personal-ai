@@ -4,6 +4,8 @@ import com.prem.tejas.data.documents.DocumentExternalLauncher
 import com.prem.tejas.data.documents.ExternalDocumentOpener
 import com.prem.tejas.data.preferences.AndroidThemePreferencesStorage
 import com.prem.tejas.data.preferences.ThemePreferencesStorage
+import com.prem.tejas.data.profile.PrivateProfilePhotoStorageManager
+import com.prem.tejas.data.profile.ProfilePhotoStorage
 import com.prem.tejas.data.ocr.AndroidOcrPdfOpener
 import com.prem.tejas.data.ocr.MlKitLatinOcrEngine
 import com.prem.tejas.data.ocr.OcrEngine
@@ -21,11 +23,14 @@ import com.prem.tejas.data.repository.MemoryRepositoryImpl
 import com.prem.tejas.data.repository.NetworkRepositoryImpl
 import com.prem.tejas.data.repository.NoteRepositoryImpl
 import com.prem.tejas.data.repository.OcrRepositoryImpl
+import com.prem.tejas.data.repository.ProfileRepositoryImpl
 import com.prem.tejas.data.repository.ReminderRepositoryImpl
 import com.prem.tejas.data.repository.SettingsRepositoryImpl
 import com.prem.tejas.data.repository.StorageRepositoryImpl
 import com.prem.tejas.data.repository.TaskRepositoryImpl
 import com.prem.tejas.data.repository.TimelineRepositoryImpl
+import com.prem.tejas.domain.preferences.AppPreferencesProvider
+import com.prem.tejas.domain.preferences.ProfileAppPreferencesProvider
 import com.prem.tejas.domain.repository.BatteryRepository
 import com.prem.tejas.domain.repository.CalendarRepository
 import com.prem.tejas.domain.repository.DocumentRepository
@@ -37,6 +42,7 @@ import com.prem.tejas.domain.repository.MemoryRepository
 import com.prem.tejas.domain.repository.NetworkRepository
 import com.prem.tejas.domain.repository.NoteRepository
 import com.prem.tejas.domain.repository.OcrRepository
+import com.prem.tejas.domain.repository.ProfileRepository
 import com.prem.tejas.domain.repository.ReminderRepository
 import com.prem.tejas.domain.repository.SettingsRepository
 import com.prem.tejas.domain.repository.StorageRepository
@@ -143,5 +149,23 @@ abstract class RepositoryModule {
     abstract fun bindSettingsRepository(
         impl: SettingsRepositoryImpl
     ): SettingsRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindProfilePhotoStorage(
+        impl: PrivateProfilePhotoStorageManager
+    ): ProfilePhotoStorage
+
+    @Binds
+    @Singleton
+    abstract fun bindProfileRepository(
+        impl: ProfileRepositoryImpl
+    ): ProfileRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAppPreferencesProvider(
+        impl: ProfileAppPreferencesProvider
+    ): AppPreferencesProvider
 }
 

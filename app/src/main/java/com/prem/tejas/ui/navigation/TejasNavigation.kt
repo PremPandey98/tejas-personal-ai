@@ -46,6 +46,7 @@ import com.prem.tejas.ui.screens.network.NetworkScreen
 import com.prem.tejas.ui.screens.notes.NotesScreen
 import com.prem.tejas.ui.screens.ocr.OcrScreen
 import com.prem.tejas.ui.screens.pdfviewer.PdfViewerScreen
+import com.prem.tejas.ui.screens.profile.ProfileScreen
 import com.prem.tejas.ui.screens.reminders.RemindersScreen
 import com.prem.tejas.ui.screens.scan.DocumentScanScreen
 import com.prem.tejas.ui.screens.settings.SettingsScreen
@@ -78,6 +79,7 @@ fun TejasNavigation(
     var pendingNoteId by rememberSaveable { mutableStateOf<Long?>(null) }
     var pendingDocumentId by rememberSaveable { mutableStateOf<Long?>(null) }
     var timelineCalendarEventId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val homeListState = rememberLazyListState()
     val exploreListState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -256,6 +258,11 @@ fun TejasNavigation(
                         onBack = ::popModule,
                         onShowMessage = ::showNotice
                     )
+                } else if (moduleTitle == "My Profile") {
+                    ProfileScreen(
+                        onBack = ::popModule,
+                        onShowMessage = ::showNotice
+                    )
                 } else if (moduleTitle == "Device Dashboard" || moduleTitle == "Device Status") {
                     DeviceDashboardScreen(
                         onBack = ::popModule,
@@ -328,6 +335,7 @@ fun TejasNavigation(
                     ) { destination ->
                         when (destination) {
                             TejasDestination.HOME -> HomeScreen(
+                                listState = homeListState,
                                 onNotificationClick = {
                                     showNotice("Notifications — Coming soon")
                                 },
@@ -348,11 +356,8 @@ fun TejasNavigation(
                                         activeModulePlaceholder = action.label
                                     }
                                 },
-                                onOverviewMetricClick = { metric ->
-                                    activeModulePlaceholder = metric.targetModule
-                                },
-                                onDeviceStatusClick = {
-                                    activeModulePlaceholder = "Device Status"
+                                onDashboardDestinationClick = { destination ->
+                                    activeModulePlaceholder = destination.routeTitle
                                 }
                             )
 
@@ -407,6 +412,7 @@ fun TejasNavigation(
                             TejasDestination.SETTINGS -> SettingsScreen(
                                 themeMode = themeMode,
                                 onThemeModeChange = onThemeModeChange,
+                                onOpenProfile = { activeModulePlaceholder = "My Profile" },
                                 onShowNotice = ::showNotice
                             )
                         }

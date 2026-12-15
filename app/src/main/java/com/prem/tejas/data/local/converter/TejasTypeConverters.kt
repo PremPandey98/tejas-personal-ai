@@ -1,18 +1,28 @@
 package com.prem.tejas.data.local.converter
 
 import androidx.room.TypeConverter
+import com.prem.tejas.domain.model.AssistantPersonality
 import com.prem.tejas.domain.model.CalendarEventCategory
+import com.prem.tejas.domain.model.CommunicationStyle
 import com.prem.tejas.domain.model.DocumentCategory
 import com.prem.tejas.domain.model.GoalCategory
 import com.prem.tejas.domain.model.GoalProgressMode
 import com.prem.tejas.domain.model.GoalStatus
 import com.prem.tejas.domain.model.HabitCategory
 import com.prem.tejas.domain.model.HabitScheduleType
+import com.prem.tejas.domain.model.LearningMethod
+import com.prem.tejas.domain.model.MemoryCategory
 import com.prem.tejas.domain.model.NoteCategory
 import com.prem.tejas.domain.model.OcrStatus
+import com.prem.tejas.domain.model.ProactivityLevel
+import com.prem.tejas.domain.model.ProfileEntryCategory
 import com.prem.tejas.domain.model.ReminderRepeatRule
+import com.prem.tejas.domain.model.ResponseLength
 import com.prem.tejas.domain.model.TaskPriority
+import com.prem.tejas.domain.model.TechnicalKnowledgeLevel
 import com.prem.tejas.domain.model.TimelineCategory
+import com.prem.tejas.domain.model.VoiceInteractionMode
+import com.prem.tejas.domain.model.VoiceResponsePace
 
 class TejasTypeConverters {
 
@@ -100,5 +110,78 @@ class TejasTypeConverters {
     @TypeConverter
     fun toOcrStatus(value: String): OcrStatus =
         runCatching { OcrStatus.valueOf(value) }.getOrDefault(OcrStatus.NOT_STARTED)
+
+    @TypeConverter
+    fun fromCommunicationStyle(value: CommunicationStyle?): String? = value?.name
+
+    @TypeConverter
+    fun toCommunicationStyle(value: String?): CommunicationStyle? =
+        value?.let { runCatching { CommunicationStyle.valueOf(it) }.getOrNull() }
+
+    @TypeConverter
+    fun fromAssistantPersonality(value: AssistantPersonality?): String? = value?.name
+
+    @TypeConverter
+    fun toAssistantPersonality(value: String?): AssistantPersonality? =
+        value?.let { runCatching { AssistantPersonality.valueOf(it) }.getOrNull() }
+
+    @TypeConverter
+    fun fromResponseLength(value: ResponseLength?): String? = value?.name
+
+    @TypeConverter
+    fun toResponseLength(value: String?): ResponseLength? =
+        value?.let { runCatching { ResponseLength.valueOf(it) }.getOrNull() }
+
+    @TypeConverter
+    fun fromTechnicalKnowledgeLevel(value: TechnicalKnowledgeLevel?): String? = value?.name
+
+    @TypeConverter
+    fun toTechnicalKnowledgeLevel(value: String?): TechnicalKnowledgeLevel? =
+        value?.let { runCatching { TechnicalKnowledgeLevel.valueOf(it) }.getOrNull() }
+
+    @TypeConverter
+    fun fromVoiceInteractionMode(value: VoiceInteractionMode?): String? = value?.name
+
+    @TypeConverter
+    fun toVoiceInteractionMode(value: String?): VoiceInteractionMode? =
+        value?.let { runCatching { VoiceInteractionMode.valueOf(it) }.getOrNull() }
+
+    @TypeConverter
+    fun fromVoiceResponsePace(value: VoiceResponsePace?): String? = value?.name
+
+    @TypeConverter
+    fun toVoiceResponsePace(value: String?): VoiceResponsePace? =
+        value?.let { runCatching { VoiceResponsePace.valueOf(it) }.getOrNull() }
+
+    @TypeConverter
+    fun fromProactivityLevel(value: ProactivityLevel?): String? = value?.name
+
+    @TypeConverter
+    fun toProactivityLevel(value: String?): ProactivityLevel? =
+        value?.let { runCatching { ProactivityLevel.valueOf(it) }.getOrNull() }
+
+    @TypeConverter
+    fun fromProfileEntryCategory(value: ProfileEntryCategory): String = value.name
+
+    @TypeConverter
+    fun toProfileEntryCategory(value: String): ProfileEntryCategory =
+        runCatching { ProfileEntryCategory.valueOf(value) }
+            .getOrDefault(ProfileEntryCategory.INTEREST_HOBBY)
+
+    @TypeConverter
+    fun fromLearningMethod(value: LearningMethod): String = value.name
+
+    @TypeConverter
+    fun toLearningMethod(value: String): LearningMethod =
+        runCatching { LearningMethod.valueOf(value) }
+            .getOrDefault(LearningMethod.READING)
+
+    @TypeConverter
+    fun fromMemoryCategory(value: MemoryCategory): String = value.name
+
+    @TypeConverter
+    fun toMemoryCategory(value: String): MemoryCategory =
+        runCatching { MemoryCategory.valueOf(value) }
+            .getOrDefault(MemoryCategory.CUSTOM)
 }
 

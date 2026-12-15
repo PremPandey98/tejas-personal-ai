@@ -17,11 +17,19 @@ import com.prem.tejas.data.local.entity.HabitCompletionEntity
 import com.prem.tejas.data.local.entity.HabitEntity
 import com.prem.tejas.data.local.entity.HabitScheduleHistoryEntity
 import com.prem.tejas.data.local.entity.NoteEntity
+import com.prem.tejas.data.local.entity.ProfileEntryEntity
+import com.prem.tejas.data.local.entity.ProfileLearningMethodEntity
+import com.prem.tejas.data.local.entity.ProfileMemoryEntity
+import com.prem.tejas.data.local.entity.UserProfileEntity
 import com.prem.tejas.domain.model.CalendarEventCategory
+import com.prem.tejas.domain.model.CommunicationStyle
 import com.prem.tejas.domain.model.DocumentCategory
 import com.prem.tejas.domain.model.HabitScheduleType
+import com.prem.tejas.domain.model.LearningMethod
+import com.prem.tejas.domain.model.MemoryCategory
 import com.prem.tejas.domain.model.NoteCategory
 import com.prem.tejas.domain.model.OcrStatus
+import com.prem.tejas.domain.model.ProfileEntryCategory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -43,6 +51,10 @@ class TejasMigrationTest {
     private val testDbNameV4To5 = "tejas_migration_4_to_5_test.db"
     private val testDbNameV5To6 = "tejas_migration_5_to_6_test.db"
     private val testDbNameV6To7 = "tejas_migration_6_to_7_test.db"
+    private val testDbNameV7To8 = "tejas_migration_7_to_8_test.db"
+    private val testDbNameV8To9 = "tejas_migration_8_to_9_test.db"
+    private val testDbNameV9To10 = "tejas_migration_9_to_10_test.db"
+    private val testDbNameV10To11 = "tejas_migration_10_to_11_test.db"
 
     @get:Rule
     val helper: MigrationTestHelper = MigrationTestHelper(
@@ -110,7 +122,7 @@ class TejasMigrationTest {
             TejasDatabase::class.java,
             testDbNameV1To2
         )
-            .addMigrations(TejasMigrations.MIGRATION_1_2, TejasMigrations.MIGRATION_2_3, TejasMigrations.MIGRATION_3_4, TejasMigrations.MIGRATION_4_5, TejasMigrations.MIGRATION_5_6, TejasMigrations.MIGRATION_6_7)
+            .addMigrations(TejasMigrations.MIGRATION_1_2, TejasMigrations.MIGRATION_2_3, TejasMigrations.MIGRATION_3_4, TejasMigrations.MIGRATION_4_5, TejasMigrations.MIGRATION_5_6, TejasMigrations.MIGRATION_6_7, TejasMigrations.MIGRATION_7_8, TejasMigrations.MIGRATION_8_9, TejasMigrations.MIGRATION_9_10, TejasMigrations.MIGRATION_10_11)
             .build()
 
         try {
@@ -211,7 +223,7 @@ class TejasMigrationTest {
             TejasDatabase::class.java,
             testDbNameV2To3
         )
-            .addMigrations(TejasMigrations.MIGRATION_1_2, TejasMigrations.MIGRATION_2_3, TejasMigrations.MIGRATION_3_4, TejasMigrations.MIGRATION_4_5, TejasMigrations.MIGRATION_5_6, TejasMigrations.MIGRATION_6_7)
+            .addMigrations(TejasMigrations.MIGRATION_1_2, TejasMigrations.MIGRATION_2_3, TejasMigrations.MIGRATION_3_4, TejasMigrations.MIGRATION_4_5, TejasMigrations.MIGRATION_5_6, TejasMigrations.MIGRATION_6_7, TejasMigrations.MIGRATION_7_8, TejasMigrations.MIGRATION_8_9, TejasMigrations.MIGRATION_9_10, TejasMigrations.MIGRATION_10_11)
             .build()
 
         try {
@@ -374,7 +386,11 @@ class TejasMigrationTest {
                 TejasMigrations.MIGRATION_3_4,
                 TejasMigrations.MIGRATION_4_5,
                 TejasMigrations.MIGRATION_5_6,
-                TejasMigrations.MIGRATION_6_7
+                TejasMigrations.MIGRATION_6_7,
+                TejasMigrations.MIGRATION_7_8,
+                TejasMigrations.MIGRATION_8_9,
+                TejasMigrations.MIGRATION_9_10,
+                TejasMigrations.MIGRATION_10_11
             )
             .build()
 
@@ -501,7 +517,11 @@ class TejasMigrationTest {
                 TejasMigrations.MIGRATION_3_4,
                 TejasMigrations.MIGRATION_4_5,
                 TejasMigrations.MIGRATION_5_6,
-                TejasMigrations.MIGRATION_6_7
+                TejasMigrations.MIGRATION_6_7,
+                TejasMigrations.MIGRATION_7_8,
+                TejasMigrations.MIGRATION_8_9,
+                TejasMigrations.MIGRATION_9_10,
+                TejasMigrations.MIGRATION_10_11
             )
             .build()
 
@@ -632,7 +652,11 @@ class TejasMigrationTest {
                 TejasMigrations.MIGRATION_3_4,
                 TejasMigrations.MIGRATION_4_5,
                 TejasMigrations.MIGRATION_5_6,
-                TejasMigrations.MIGRATION_6_7
+                TejasMigrations.MIGRATION_6_7,
+                TejasMigrations.MIGRATION_7_8,
+                TejasMigrations.MIGRATION_8_9,
+                TejasMigrations.MIGRATION_9_10,
+                TejasMigrations.MIGRATION_10_11
             )
             .build()
 
@@ -749,7 +773,11 @@ class TejasMigrationTest {
                 TejasMigrations.MIGRATION_3_4,
                 TejasMigrations.MIGRATION_4_5,
                 TejasMigrations.MIGRATION_5_6,
-                TejasMigrations.MIGRATION_6_7
+                TejasMigrations.MIGRATION_6_7,
+                TejasMigrations.MIGRATION_7_8,
+                TejasMigrations.MIGRATION_8_9,
+                TejasMigrations.MIGRATION_9_10,
+                TejasMigrations.MIGRATION_10_11
             )
             .build()
 
@@ -791,6 +819,430 @@ class TejasMigrationTest {
         } finally {
             roomDb.close()
             targetContext.deleteDatabase(testDbNameV6To7)
+        }
+    }
+
+    @Test
+    fun migrate7To8_preservesExistingDataAndCreatesEmptyProfile() = runBlocking {
+        val targetContext = assertIsolatedTargetPackage()
+        targetContext.deleteDatabase(testDbNameV7To8)
+
+        // 1. Create v7 database with existing data
+        helper.createDatabase(testDbNameV7To8, 7).apply {
+            execSQL(
+                """
+                INSERT INTO tasks (id, title, description, priority, is_completed, due_at_millis, created_at_millis, updated_at_millis)
+                VALUES (1, 'v7 Task', 'Preserved across v7->v8', 'MEDIUM', 0, NULL, 1700000000000, 1700000000000)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO reminders (id, title, notes, trigger_at_millis, is_completed, repeat_rule, created_at_millis)
+                VALUES (2, 'test', '', 1700005000000, 0, 'NONE', 1700000000000)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO notes (id, title, content, category, tags, is_pinned, is_archived, is_trashed, trashed_at_millis, created_at_millis, updated_at_millis)
+                VALUES (1, 'v7 Note', 'Preserved note content', 'PERSONAL', '', 0, 0, 0, NULL, 1700000000000, 1700000000000)
+                """.trimIndent()
+            )
+            close()
+        }
+
+        // 2. Run MIGRATION_7_8 and validate exported v8 schema
+        val migratedSqlDb = helper.runMigrationsAndValidate(
+            testDbNameV7To8,
+            8,
+            true,
+            TejasMigrations.MIGRATION_7_8
+        )
+        migratedSqlDb.query("PRAGMA integrity_check").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("ok", cursor.getString(0))
+        }
+        migratedSqlDb.query("PRAGMA foreign_key_check").use { cursor ->
+            assertFalse("Unexpected foreign key violation after v7->v8 migration", cursor.moveToFirst())
+        }
+        migratedSqlDb.close()
+
+        // 3. Open as Room v8 database and verify existing records + single empty profile row
+        val roomDb = Room.databaseBuilder(
+            targetContext,
+            TejasDatabase::class.java,
+            testDbNameV7To8
+        )
+            .addMigrations(
+                TejasMigrations.MIGRATION_1_2,
+                TejasMigrations.MIGRATION_2_3,
+                TejasMigrations.MIGRATION_3_4,
+                TejasMigrations.MIGRATION_4_5,
+                TejasMigrations.MIGRATION_5_6,
+                TejasMigrations.MIGRATION_6_7,
+                TejasMigrations.MIGRATION_7_8,
+                TejasMigrations.MIGRATION_8_9,
+                TejasMigrations.MIGRATION_9_10,
+                TejasMigrations.MIGRATION_10_11
+            )
+            .build()
+
+        try {
+            assertEquals("v7 Task", roomDb.taskDao().getById(1L)?.title)
+            assertEquals("test", roomDb.reminderDao().getById(2L)?.title)
+            assertEquals("v7 Note", roomDb.noteDao().getById(1L)?.title)
+
+            val initialProfile = roomDb.profileDao().getProfile()
+            assertNotNull(initialProfile)
+            assertEquals(1L, initialProfile?.id)
+            assertNull(initialProfile?.fullName)
+            assertNull(initialProfile?.nickname)
+            assertNull(initialProfile?.photoPath)
+            assertNull(initialProfile?.dateOfBirth)
+            assertNull(initialProfile?.gender)
+            assertNull(initialProfile?.location)
+            assertNull(initialProfile?.occupation)
+            assertNull(initialProfile?.aboutMe)
+            assertNull(initialProfile?.email)
+            assertNull(initialProfile?.phoneNumber)
+
+            roomDb.profileDao().upsert(
+                UserProfileEntity(
+                    id = 1L,
+                    fullName = "Test User",
+                    nickname = "Test",
+                    createdAtMillis = 1700000000000L,
+                    updatedAtMillis = 1700000100000L
+                )
+            )
+            assertEquals("Test User", roomDb.profileDao().getProfile()?.fullName)
+
+            roomDb.openHelper.readableDatabase.query("PRAGMA integrity_check").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("ok", cursor.getString(0))
+            }
+        } finally {
+            roomDb.close()
+            targetContext.deleteDatabase(testDbNameV7To8)
+        }
+    }
+
+    @Test
+    fun migrate8To9_preservesProfileAndAddsNullAiPreferences() = runBlocking {
+        val targetContext = assertIsolatedTargetPackage()
+        targetContext.deleteDatabase(testDbNameV8To9)
+
+        // 1. Create v8 database with existing profile data
+        helper.createDatabase(testDbNameV8To9, 8).apply {
+            execSQL(
+                """
+                INSERT OR REPLACE INTO user_profile (id, full_name, nickname, photo_path, date_of_birth, gender, location, occupation, about_me, email, phone_number, created_at_millis, updated_at_millis)
+                VALUES (1, 'Prem Pandey', 'Prem', NULL, '1998-05-10', NULL, 'India', 'Developer', 'Offline-first AI', 'prem@example.com', NULL, 1700000000000, 1700000100000)
+                """.trimIndent()
+            )
+            close()
+        }
+
+        // 2. Run MIGRATION_8_9 and validate exported v9 schema
+        val migratedSqlDb = helper.runMigrationsAndValidate(
+            testDbNameV8To9,
+            9,
+            true,
+            TejasMigrations.MIGRATION_8_9
+        )
+        migratedSqlDb.query("PRAGMA integrity_check").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("ok", cursor.getString(0))
+        }
+        migratedSqlDb.query("PRAGMA foreign_key_check").use { cursor ->
+            assertFalse("Unexpected foreign key violation after v8->v9 migration", cursor.moveToFirst())
+        }
+        migratedSqlDb.close()
+
+        // 3. Open as Room v9 database and verify preserved profile + null AI personalization fields
+        val roomDb = Room.databaseBuilder(
+            targetContext,
+            TejasDatabase::class.java,
+            testDbNameV8To9
+        )
+            .addMigrations(
+                TejasMigrations.MIGRATION_1_2,
+                TejasMigrations.MIGRATION_2_3,
+                TejasMigrations.MIGRATION_3_4,
+                TejasMigrations.MIGRATION_4_5,
+                TejasMigrations.MIGRATION_5_6,
+                TejasMigrations.MIGRATION_6_7,
+                TejasMigrations.MIGRATION_7_8,
+                TejasMigrations.MIGRATION_8_9,
+                TejasMigrations.MIGRATION_9_10,
+                TejasMigrations.MIGRATION_10_11
+            )
+            .build()
+
+        try {
+            val profile = roomDb.profileDao().getProfile()
+            assertNotNull(profile)
+            assertEquals("Prem Pandey", profile?.fullName)
+            assertEquals("Prem", profile?.nickname)
+            assertEquals("Developer", profile?.occupation)
+            assertNull(profile?.preferredLanguage)
+            assertNull(profile?.communicationStyle)
+            assertNull(profile?.assistantPersonality)
+            assertNull(profile?.responseLength)
+            assertNull(profile?.preferStepByStep)
+            assertNull(profile?.technicalKnowledgeLevel)
+            assertNull(profile?.voiceInteractionMode)
+            assertNull(profile?.voiceAutoReadResponses)
+            assertNull(profile?.voiceResponsePace)
+            assertNull(profile?.proactivityLevel)
+
+            roomDb.profileDao().upsert(
+                profile!!.copy(
+                    preferredLanguage = "en",
+                    communicationStyle = CommunicationStyle.FRIENDLY,
+                    updatedAtMillis = 1700000200000L
+                )
+            )
+            val updated = roomDb.profileDao().getProfile()
+            assertEquals("en", updated?.preferredLanguage)
+            assertEquals(CommunicationStyle.FRIENDLY, updated?.communicationStyle)
+            assertEquals("Prem Pandey", updated?.fullName)
+        } finally {
+            roomDb.close()
+            targetContext.deleteDatabase(testDbNameV8To9)
+        }
+    }
+
+    @Test
+    fun migrate9To10_preservesP1P2DataAndAddsP3Tables() = runBlocking {
+        val targetContext = assertIsolatedTargetPackage()
+        targetContext.deleteDatabase(testDbNameV9To10)
+
+        // 1. Create v9 database with existing P1 & P2 profile data
+        helper.createDatabase(testDbNameV9To10, 9).apply {
+            execSQL(
+                """
+                INSERT OR REPLACE INTO user_profile (
+                    id, full_name, nickname, occupation, preferred_language, communication_style, created_at_millis, updated_at_millis
+                ) VALUES (1, 'Prem Pandey', 'Prem', 'Developer', 'en', 'FRIENDLY', 1700000000000, 1700000100000)
+                """.trimIndent()
+            )
+            close()
+        }
+
+        // 2. Run MIGRATION_9_10 and validate exported v10 schema
+        val migratedSqlDb = helper.runMigrationsAndValidate(
+            testDbNameV9To10,
+            10,
+            true,
+            TejasMigrations.MIGRATION_9_10
+        )
+        migratedSqlDb.query("PRAGMA integrity_check").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("ok", cursor.getString(0))
+        }
+        migratedSqlDb.query("PRAGMA foreign_key_check").use { cursor ->
+            assertFalse("Unexpected foreign key violation after v9->v10 migration", cursor.moveToFirst())
+        }
+        migratedSqlDb.close()
+
+        // 3. Open as Room v10 database and verify preserved P1/P2 + new P3 tables & constraints
+        val roomDb = Room.databaseBuilder(
+            targetContext,
+            TejasDatabase::class.java,
+            testDbNameV9To10
+        )
+            .addMigrations(
+                TejasMigrations.MIGRATION_1_2,
+                TejasMigrations.MIGRATION_2_3,
+                TejasMigrations.MIGRATION_3_4,
+                TejasMigrations.MIGRATION_4_5,
+                TejasMigrations.MIGRATION_5_6,
+                TejasMigrations.MIGRATION_6_7,
+                TejasMigrations.MIGRATION_7_8,
+                TejasMigrations.MIGRATION_8_9,
+                TejasMigrations.MIGRATION_9_10,
+                TejasMigrations.MIGRATION_10_11
+            )
+            .build()
+
+        try {
+            val profile = roomDb.profileDao().getProfile()
+            assertNotNull(profile)
+            assertEquals("Prem Pandey", profile?.fullName)
+            assertEquals("Developer", profile?.occupation)
+            assertEquals("en", profile?.preferredLanguage)
+            assertEquals(CommunicationStyle.FRIENDLY, profile?.communicationStyle)
+            assertNull(profile?.careerDirection)
+
+            val entryId = roomDb.profileDao().insertEntry(
+                ProfileEntryEntity(
+                    profileId = 1L,
+                    category = ProfileEntryCategory.INTEREST_HOBBY,
+                    value = "Photography",
+                    normalizedValue = "photography",
+                    createdAtMillis = 1700000200000L,
+                    updatedAtMillis = 1700000200000L
+                )
+            )
+            assertTrue(entryId > 0L)
+
+            // Duplicate normalized value in same category must fail unique index
+            try {
+                roomDb.profileDao().insertEntry(
+                    ProfileEntryEntity(
+                        profileId = 1L,
+                        category = ProfileEntryCategory.INTEREST_HOBBY,
+                        value = "photography",
+                        normalizedValue = "photography",
+                        createdAtMillis = 1700000200000L,
+                        updatedAtMillis = 1700000200000L
+                    )
+                )
+                fail("Expected SQLiteConstraintException for duplicate (profile_id, category, normalized_value)")
+            } catch (_: SQLiteConstraintException) {
+                // Expected unique constraint enforcement
+            }
+
+            roomDb.profileDao().insertLearningMethod(
+                ProfileLearningMethodEntity(
+                    profileId = 1L,
+                    method = LearningMethod.PROJECT_BASED_LEARNING
+                )
+            )
+            assertEquals(1, roomDb.profileDao().getEntries().size)
+            assertEquals(1, roomDb.profileDao().getLearningMethods().size)
+
+            roomDb.openHelper.readableDatabase.query("PRAGMA integrity_check").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("ok", cursor.getString(0))
+            }
+        } finally {
+            roomDb.close()
+            targetContext.deleteDatabase(testDbNameV9To10)
+        }
+    }
+
+    @Test
+    fun migrate10To11_preservesP1P2P3DataAndAddsMemoryTables() = runBlocking {
+        val targetContext = assertIsolatedTargetPackage()
+        targetContext.deleteDatabase(testDbNameV10To11)
+
+        // 1. Create v10 database with existing P1, P2, and P3 data
+        helper.createDatabase(testDbNameV10To11, 10).apply {
+            execSQL(
+                """
+                INSERT OR REPLACE INTO user_profile (
+                    id, full_name, nickname, occupation, preferred_language, communication_style, career_direction, created_at_millis, updated_at_millis
+                ) VALUES (1, 'Prem Pandey', 'Prem', 'Developer', 'en', 'FRIENDLY', 'Offline AI', 1700000000000, 1700000100000)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO profile_entries (profile_id, category, value, normalized_value, created_at_millis, updated_at_millis)
+                VALUES (1, 'INTEREST_HOBBY', 'Photography', 'photography', 1700000000000, 1700000000000)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO profile_learning_methods (profile_id, method)
+                VALUES (1, 'PROJECT_BASED_LEARNING')
+                """.trimIndent()
+            )
+            close()
+        }
+
+        // 2. Run MIGRATION_10_11 and validate exported v11 schema
+        val migratedSqlDb = helper.runMigrationsAndValidate(
+            testDbNameV10To11,
+            11,
+            true,
+            TejasMigrations.MIGRATION_10_11
+        )
+        migratedSqlDb.query("PRAGMA integrity_check").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("ok", cursor.getString(0))
+        }
+        migratedSqlDb.query("PRAGMA foreign_key_check").use { cursor ->
+            assertFalse("Unexpected foreign key violation after v10->v11 migration", cursor.moveToFirst())
+        }
+        migratedSqlDb.close()
+
+        // 3. Open as Room v11 database and verify preserved P1/P2/P3 + new P4 memory table & constraints
+        val roomDb = Room.databaseBuilder(
+            targetContext,
+            TejasDatabase::class.java,
+            testDbNameV10To11
+        )
+            .addMigrations(
+                TejasMigrations.MIGRATION_1_2,
+                TejasMigrations.MIGRATION_2_3,
+                TejasMigrations.MIGRATION_3_4,
+                TejasMigrations.MIGRATION_4_5,
+                TejasMigrations.MIGRATION_5_6,
+                TejasMigrations.MIGRATION_6_7,
+                TejasMigrations.MIGRATION_7_8,
+                TejasMigrations.MIGRATION_8_9,
+                TejasMigrations.MIGRATION_9_10,
+                TejasMigrations.MIGRATION_10_11
+            )
+            .build()
+
+        try {
+            val profile = roomDb.profileDao().getProfile()
+            assertNotNull(profile)
+            assertEquals("Prem Pandey", profile?.fullName)
+            assertEquals("en", profile?.preferredLanguage)
+            assertEquals("Offline AI", profile?.careerDirection)
+            assertTrue(profile?.memoryEnabled == true)
+            assertEquals(1, roomDb.profileDao().getEntries().size)
+            assertEquals(1, roomDb.profileDao().getLearningMethods().size)
+
+            val memId = roomDb.profileDao().insertMemoryItem(
+                ProfileMemoryEntity(
+                    profileId = 1L,
+                    category = MemoryCategory.PREFERENCES,
+                    title = "Workspace",
+                    normalizedTitle = "workspace",
+                    content = "Prefers local-first tools",
+                    createdAtMillis = 1700000200000L,
+                    updatedAtMillis = 1700000200000L
+                )
+            )
+            assertTrue(memId > 0L)
+
+            // Duplicate normalized title in same category must fail unique index
+            try {
+                roomDb.profileDao().insertMemoryItem(
+                    ProfileMemoryEntity(
+                        profileId = 1L,
+                        category = MemoryCategory.PREFERENCES,
+                        title = "workspace",
+                        normalizedTitle = "workspace",
+                        content = "Duplicate",
+                        createdAtMillis = 1700000200000L,
+                        updatedAtMillis = 1700000200000L
+                    )
+                )
+                fail("Expected SQLiteConstraintException for duplicate (profile_id, category, normalized_title)")
+            } catch (_: SQLiteConstraintException) {
+                // Expected unique constraint enforcement
+            }
+
+            assertEquals(1, roomDb.profileDao().getMemoryItems().size)
+            roomDb.profileDao().clearAllMemoryItems()
+            assertTrue(roomDb.profileDao().getMemoryItems().isEmpty())
+
+            // P1/P2/P3 must still be intact after clearAllMemoryItems
+            assertEquals(1, roomDb.profileDao().getEntries().size)
+            assertEquals("Prem Pandey", roomDb.profileDao().getProfile()?.fullName)
+
+            roomDb.openHelper.readableDatabase.query("PRAGMA integrity_check").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("ok", cursor.getString(0))
+            }
+        } finally {
+            roomDb.close()
+            targetContext.deleteDatabase(testDbNameV10To11)
         }
     }
 }
