@@ -28,6 +28,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.prem.tejas.ai.modelmanager.ui.ModelManagerScreen
+import com.prem.tejas.ai.modelmanager.ui.ModelManagerThemePalette
+import com.prem.tejas.ai.modelmanager.ui.ModelManagerViewModel
 import com.prem.tejas.ui.screens.assistant.AssistantScreen
 import com.prem.tejas.ui.screens.battery.BatteryScreen
 import com.prem.tejas.ui.screens.calendar.CalendarScreen
@@ -83,6 +88,23 @@ fun TejasNavigation(
     val exploreListState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val modelManagerViewModel: ModelManagerViewModel = hiltViewModel()
+    val modelManagerState by modelManagerViewModel.uiState.collectAsStateWithLifecycle()
+    val colors = TejasTheme.colors
+    val activeModelSummary = remember(modelManagerState.activeSnapshot, modelManagerState.installedModels) {
+        val resident = modelManagerState.activeSnapshot.residentModel
+        val installedCount = modelManagerState.installedModels.size
+        when {
+            resident != null -> "${resident.displayName} · Active in RAM"
+            installedCount > 0 -> "$installedCount local model(s) installed · Unloaded"
+            else -> "No local model installed · Tap to download or import"
+        }
+    }
+    val assistantModelBadge = remember(modelManagerState.activeSnapshot, modelManagerState.installedModels) {
+        modelManagerState.activeSnapshot.residentModel?.displayName
+            ?: modelManagerState.activeSnapshot.preferredModel?.let { "${it.displayName} (Off)" }
+            ?: if (modelManagerState.installedModels.isNotEmpty()) "Load Model" else "Models"
+    }
 
     fun popModule() {
         activeModulePlaceholder = returnModuleOnBack
@@ -263,6 +285,25 @@ fun TejasNavigation(
                         onBack = ::popModule,
                         onShowMessage = ::showNotice
                     )
+                } else if (moduleTitle == "AI Models") {
+                    ModelManagerScreen(
+                        onBack = ::popModule,
+                        onShowMessage = ::showNotice,
+                        palette = ModelManagerThemePalette(
+                            accentPrimary = colors.accentPrimary,
+                            accentSecondary = colors.accentSecondary,
+                            electricPurple = colors.electricPurple,
+                            mutedLavender = colors.mutedLavender,
+                            glassFillTop = colors.glassFillTop,
+                            glassFillBottom = colors.glassFillBottom,
+                            glassBorderCyan = colors.glassBorderCyan,
+                            borderSubtle = colors.borderSubtle,
+                            success = colors.success,
+                            warning = colors.warning,
+                            surfaceElevated = colors.surfaceElevated
+                        ),
+                        viewModel = modelManagerViewModel
+                    )
                 } else if (moduleTitle == "Device Dashboard" || moduleTitle == "Device Status") {
                     DeviceDashboardScreen(
                         onBack = ::popModule,
@@ -362,7 +403,12 @@ fun TejasNavigation(
                             )
 
                             TejasDestination.ASSISTANT -> AssistantScreen(
-                                onShowNotice = ::showNotice
+                                onShowNotice = ::showNotice,
+                                activeModelLabel = assistantModelBadge,
+                                onOpenModelManager = {
+                                    returnModuleOnBack = null
+                                    activeModulePlaceholder = "AI Models"
+                                }
                             )
 
                             TejasDestination.EXPLORE -> ExploreScreen(
@@ -413,6 +459,11 @@ fun TejasNavigation(
                                 themeMode = themeMode,
                                 onThemeModeChange = onThemeModeChange,
                                 onOpenProfile = { activeModulePlaceholder = "My Profile" },
+                                activeModelSubtitle = activeModelSummary,
+                                onOpenModelManager = {
+                                    returnModuleOnBack = null
+                                    activeModulePlaceholder = "AI Models"
+                                },
                                 onShowNotice = ::showNotice
                             )
                         }

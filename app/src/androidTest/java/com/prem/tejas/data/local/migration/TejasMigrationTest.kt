@@ -7,6 +7,7 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.prem.tejas.data.local.TejasDatabase
+import com.prem.tejas.data.local.entity.AiModelEntity
 import com.prem.tejas.data.local.entity.CalendarEventEntity
 import com.prem.tejas.data.local.entity.DocumentEntity
 import com.prem.tejas.data.local.entity.DocumentOcrPageEntity
@@ -55,6 +56,7 @@ class TejasMigrationTest {
     private val testDbNameV8To9 = "tejas_migration_8_to_9_test.db"
     private val testDbNameV9To10 = "tejas_migration_9_to_10_test.db"
     private val testDbNameV10To11 = "tejas_migration_10_to_11_test.db"
+    private val testDbNameV11To12 = "tejas_migration_11_to_12_test.db"
 
     @get:Rule
     val helper: MigrationTestHelper = MigrationTestHelper(
@@ -122,7 +124,7 @@ class TejasMigrationTest {
             TejasDatabase::class.java,
             testDbNameV1To2
         )
-            .addMigrations(TejasMigrations.MIGRATION_1_2, TejasMigrations.MIGRATION_2_3, TejasMigrations.MIGRATION_3_4, TejasMigrations.MIGRATION_4_5, TejasMigrations.MIGRATION_5_6, TejasMigrations.MIGRATION_6_7, TejasMigrations.MIGRATION_7_8, TejasMigrations.MIGRATION_8_9, TejasMigrations.MIGRATION_9_10, TejasMigrations.MIGRATION_10_11)
+            .addMigrations(TejasMigrations.MIGRATION_1_2, TejasMigrations.MIGRATION_2_3, TejasMigrations.MIGRATION_3_4, TejasMigrations.MIGRATION_4_5, TejasMigrations.MIGRATION_5_6, TejasMigrations.MIGRATION_6_7, TejasMigrations.MIGRATION_7_8, TejasMigrations.MIGRATION_8_9, TejasMigrations.MIGRATION_9_10, TejasMigrations.MIGRATION_10_11, TejasMigrations.MIGRATION_11_12)
             .build()
 
         try {
@@ -223,7 +225,7 @@ class TejasMigrationTest {
             TejasDatabase::class.java,
             testDbNameV2To3
         )
-            .addMigrations(TejasMigrations.MIGRATION_1_2, TejasMigrations.MIGRATION_2_3, TejasMigrations.MIGRATION_3_4, TejasMigrations.MIGRATION_4_5, TejasMigrations.MIGRATION_5_6, TejasMigrations.MIGRATION_6_7, TejasMigrations.MIGRATION_7_8, TejasMigrations.MIGRATION_8_9, TejasMigrations.MIGRATION_9_10, TejasMigrations.MIGRATION_10_11)
+            .addMigrations(TejasMigrations.MIGRATION_1_2, TejasMigrations.MIGRATION_2_3, TejasMigrations.MIGRATION_3_4, TejasMigrations.MIGRATION_4_5, TejasMigrations.MIGRATION_5_6, TejasMigrations.MIGRATION_6_7, TejasMigrations.MIGRATION_7_8, TejasMigrations.MIGRATION_8_9, TejasMigrations.MIGRATION_9_10, TejasMigrations.MIGRATION_10_11, TejasMigrations.MIGRATION_11_12)
             .build()
 
         try {
@@ -390,7 +392,8 @@ class TejasMigrationTest {
                 TejasMigrations.MIGRATION_7_8,
                 TejasMigrations.MIGRATION_8_9,
                 TejasMigrations.MIGRATION_9_10,
-                TejasMigrations.MIGRATION_10_11
+                TejasMigrations.MIGRATION_10_11,
+                TejasMigrations.MIGRATION_11_12
             )
             .build()
 
@@ -521,7 +524,8 @@ class TejasMigrationTest {
                 TejasMigrations.MIGRATION_7_8,
                 TejasMigrations.MIGRATION_8_9,
                 TejasMigrations.MIGRATION_9_10,
-                TejasMigrations.MIGRATION_10_11
+                TejasMigrations.MIGRATION_10_11,
+                TejasMigrations.MIGRATION_11_12
             )
             .build()
 
@@ -656,7 +660,8 @@ class TejasMigrationTest {
                 TejasMigrations.MIGRATION_7_8,
                 TejasMigrations.MIGRATION_8_9,
                 TejasMigrations.MIGRATION_9_10,
-                TejasMigrations.MIGRATION_10_11
+                TejasMigrations.MIGRATION_10_11,
+                TejasMigrations.MIGRATION_11_12
             )
             .build()
 
@@ -777,7 +782,8 @@ class TejasMigrationTest {
                 TejasMigrations.MIGRATION_7_8,
                 TejasMigrations.MIGRATION_8_9,
                 TejasMigrations.MIGRATION_9_10,
-                TejasMigrations.MIGRATION_10_11
+                TejasMigrations.MIGRATION_10_11,
+                TejasMigrations.MIGRATION_11_12
             )
             .build()
 
@@ -882,7 +888,8 @@ class TejasMigrationTest {
                 TejasMigrations.MIGRATION_7_8,
                 TejasMigrations.MIGRATION_8_9,
                 TejasMigrations.MIGRATION_9_10,
-                TejasMigrations.MIGRATION_10_11
+                TejasMigrations.MIGRATION_10_11,
+                TejasMigrations.MIGRATION_11_12
             )
             .build()
 
@@ -974,7 +981,8 @@ class TejasMigrationTest {
                 TejasMigrations.MIGRATION_7_8,
                 TejasMigrations.MIGRATION_8_9,
                 TejasMigrations.MIGRATION_9_10,
-                TejasMigrations.MIGRATION_10_11
+                TejasMigrations.MIGRATION_10_11,
+                TejasMigrations.MIGRATION_11_12
             )
             .build()
 
@@ -1061,7 +1069,8 @@ class TejasMigrationTest {
                 TejasMigrations.MIGRATION_7_8,
                 TejasMigrations.MIGRATION_8_9,
                 TejasMigrations.MIGRATION_9_10,
-                TejasMigrations.MIGRATION_10_11
+                TejasMigrations.MIGRATION_10_11,
+                TejasMigrations.MIGRATION_11_12
             )
             .build()
 
@@ -1183,7 +1192,8 @@ class TejasMigrationTest {
                 TejasMigrations.MIGRATION_7_8,
                 TejasMigrations.MIGRATION_8_9,
                 TejasMigrations.MIGRATION_9_10,
-                TejasMigrations.MIGRATION_10_11
+                TejasMigrations.MIGRATION_10_11,
+                TejasMigrations.MIGRATION_11_12
             )
             .build()
 
@@ -1243,6 +1253,115 @@ class TejasMigrationTest {
         } finally {
             roomDb.close()
             targetContext.deleteDatabase(testDbNameV10To11)
+        }
+    }
+
+    @Test
+    fun migrate11To12_preservesExistingDataAndCreatesAiModelsTable() = runBlocking {
+        val targetContext = assertIsolatedTargetPackage()
+        targetContext.deleteDatabase(testDbNameV11To12)
+
+        helper.createDatabase(testDbNameV11To12, 11).apply {
+            execSQL(
+                """
+                INSERT INTO notes (id, title, content, category, tags, is_pinned, is_archived, is_trashed, created_at_millis, updated_at_millis)
+                VALUES (1, 'Preserve Note v11', 'Important personal note', 'PERSONAL', '', 0, 0, 0, 1700000000000, 1700000000000)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT OR REPLACE INTO user_profile (id, full_name, preferred_language, memory_enabled, created_at_millis, updated_at_millis)
+                VALUES (1, 'Prem Pandey', 'en', 1, 1700000000000, 1700000000000)
+                """.trimIndent()
+            )
+            close()
+        }
+
+        val migratedSqlDb = helper.runMigrationsAndValidate(
+            testDbNameV11To12,
+            12,
+            true,
+            TejasMigrations.MIGRATION_11_12
+        )
+        migratedSqlDb.query("PRAGMA integrity_check").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("ok", cursor.getString(0))
+        }
+        migratedSqlDb.query("PRAGMA foreign_key_check").use { cursor ->
+            assertFalse("Unexpected foreign key violation after v11->v12 migration", cursor.moveToFirst())
+        }
+        migratedSqlDb.close()
+
+        val roomDb = Room.databaseBuilder(
+            targetContext,
+            TejasDatabase::class.java,
+            testDbNameV11To12
+        )
+            .addMigrations(
+                TejasMigrations.MIGRATION_1_2,
+                TejasMigrations.MIGRATION_2_3,
+                TejasMigrations.MIGRATION_3_4,
+                TejasMigrations.MIGRATION_4_5,
+                TejasMigrations.MIGRATION_5_6,
+                TejasMigrations.MIGRATION_6_7,
+                TejasMigrations.MIGRATION_7_8,
+                TejasMigrations.MIGRATION_8_9,
+                TejasMigrations.MIGRATION_9_10,
+                TejasMigrations.MIGRATION_10_11,
+                TejasMigrations.MIGRATION_11_12
+            )
+            .build()
+
+        try {
+            val preservedNote = roomDb.noteDao().getById(1L)
+            assertNotNull(preservedNote)
+            assertEquals("Preserve Note v11", preservedNote?.title)
+            assertEquals("Prem Pandey", roomDb.profileDao().getProfile()?.fullName)
+
+            val sha = "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e"
+            val entity = AiModelEntity(
+                modelId = "qwen2_5_1_5b_instruct_q4_k_m",
+                catalogId = "qwen2_5_1_5b_instruct_q4_k_m",
+                displayName = "Qwen2.5 1.5B Instruct",
+                family = "Qwen2.5",
+                parameterSize = "1.54B",
+                quantization = "Q4_K_M",
+                modelFormat = "GGUF",
+                architecture = "qwen2",
+                managedRelativePath = "qwen2_5_6a1a2eb6d156.gguf",
+                fileSizeBytes = 1_117_320_736L,
+                sha256Hash = sha,
+                checksumProvenance = "PUBLISHER_VERIFIED",
+                publisher = "Qwen",
+                licenseName = "Apache-2.0",
+                licenseUrl = "https://www.apache.org/licenses/LICENSE-2.0",
+                sourceType = "CATALOG_DOWNLOAD",
+                sourceDisplayName = "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+                installedAtMillis = 1700001000000L,
+                lastUsedAtMillis = null,
+                lastVerifiedAtMillis = 1700001000000L,
+                verificationStatus = "VERIFIED_PUBLISHER",
+                compatibilityStatus = "VERIFIED_RECOMMENDED",
+                ggufVersion = 3,
+                recommendedContextLength = 2048,
+                recommendedThreads = 4,
+                estimatedPeakRamBytes = 2_233_000_000L
+            )
+            roomDb.aiModelDao().upsert(entity)
+            assertEquals(1, roomDb.aiModelDao().getAll().size)
+
+            try {
+                roomDb.aiModelDao().insertStrict(entity.copy(modelId = "duplicate_attempt"))
+                fail("Expected SQLiteConstraintException for duplicate sha256_hash")
+            } catch (_: SQLiteConstraintException) {
+                // Expected unique constraint enforcement on sha256_hash
+            }
+
+            assertEquals(1, roomDb.aiModelDao().deleteById("qwen2_5_1_5b_instruct_q4_k_m"))
+            assertNotNull("Deleting a model must not affect notes", roomDb.noteDao().getById(1L))
+        } finally {
+            roomDb.close()
+            targetContext.deleteDatabase(testDbNameV11To12)
         }
     }
 }

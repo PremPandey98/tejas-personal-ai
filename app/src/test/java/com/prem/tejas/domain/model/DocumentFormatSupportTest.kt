@@ -44,8 +44,9 @@ class DocumentFormatSupportTest {
     @Test
     fun `formatFileSize formats bytes KB MB and GB`() {
         assertEquals("512 B", DocumentFormatSupport.formatFileSize(512L))
-        assertEquals("2.0 KB", DocumentFormatSupport.formatFileSize(2048L))
-        assertEquals("1.50 MB", DocumentFormatSupport.formatFileSize(1_572_864L))
+        assertEquals("2.05 KB", DocumentFormatSupport.formatFileSize(2048L))
+        assertEquals("1.57 MB", DocumentFormatSupport.formatFileSize(1_572_864L))
+        assertEquals("1.12 GB", DocumentFormatSupport.formatFileSize(1_117_320_736L))
     }
 }
 

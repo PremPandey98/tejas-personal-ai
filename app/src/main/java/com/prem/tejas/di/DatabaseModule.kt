@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.room.withTransaction
 import com.prem.tejas.data.local.DatabaseTransactionRunner
 import com.prem.tejas.data.local.TejasDatabase
+import com.prem.tejas.data.local.dao.AiModelDao
 import com.prem.tejas.data.local.dao.CalendarEventDao
 import com.prem.tejas.data.local.dao.DocumentDao
 import com.prem.tejas.data.local.dao.GoalDao
@@ -50,7 +51,8 @@ object DatabaseModule {
             TejasMigrations.MIGRATION_7_8,
             TejasMigrations.MIGRATION_8_9,
             TejasMigrations.MIGRATION_9_10,
-            TejasMigrations.MIGRATION_10_11
+            TejasMigrations.MIGRATION_10_11,
+            TejasMigrations.MIGRATION_11_12
         )
         .build()
 
@@ -108,5 +110,8 @@ object DatabaseModule {
 
     @Provides
     fun provideProfileDao(database: TejasDatabase): ProfileDao = database.profileDao()
+
+    @Provides
+    fun provideAiModelDao(database: TejasDatabase): AiModelDao = database.aiModelDao()
 }
 

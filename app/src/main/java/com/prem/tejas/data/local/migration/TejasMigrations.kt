@@ -408,5 +408,49 @@ object TejasMigrations {
             )
         }
     }
+
+    val MIGRATION_11_12: Migration = object : Migration(11, 12) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `ai_models` (
+                    `model_id` TEXT NOT NULL,
+                    `catalog_id` TEXT,
+                    `display_name` TEXT NOT NULL,
+                    `family` TEXT NOT NULL,
+                    `parameter_size` TEXT NOT NULL,
+                    `quantization` TEXT NOT NULL,
+                    `model_format` TEXT NOT NULL,
+                    `architecture` TEXT NOT NULL,
+                    `managed_relative_path` TEXT NOT NULL,
+                    `file_size_bytes` INTEGER NOT NULL,
+                    `sha256_hash` TEXT NOT NULL,
+                    `checksum_provenance` TEXT NOT NULL,
+                    `publisher` TEXT NOT NULL,
+                    `license_name` TEXT NOT NULL,
+                    `license_url` TEXT,
+                    `source_type` TEXT NOT NULL,
+                    `source_display_name` TEXT,
+                    `installed_at_millis` INTEGER NOT NULL,
+                    `last_used_at_millis` INTEGER,
+                    `last_verified_at_millis` INTEGER NOT NULL,
+                    `verification_status` TEXT NOT NULL,
+                    `compatibility_status` TEXT NOT NULL,
+                    `gguf_version` INTEGER NOT NULL,
+                    `recommended_context_length` INTEGER NOT NULL,
+                    `recommended_threads` INTEGER NOT NULL,
+                    `estimated_peak_ram_bytes` INTEGER NOT NULL,
+                    PRIMARY KEY(`model_id`)
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS `index_ai_models_sha256_hash` ON `ai_models` (`sha256_hash`)"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_ai_models_installed_at_millis` ON `ai_models` (`installed_at_millis`)"
+            )
+        }
+    }
 }
 

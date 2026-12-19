@@ -33,9 +33,11 @@ class StorageMapperTest {
         assertEquals("Not available", StorageMapper.formatBytesReadable(null))
         assertEquals("Not available", StorageMapper.formatBytesReadable(-10L))
         assertEquals("512 B", StorageMapper.formatBytesReadable(512L))
-        assertEquals("512 KB", StorageMapper.formatBytesReadable(512L * 1024))
-        assertEquals("256.0 MB", StorageMapper.formatBytesReadable(256L * 1024 * 1024))
-        assertEquals("128.00 GB", StorageMapper.formatBytesReadable(128L * 1024 * 1024 * 1024))
+        assertEquals("500 KB", StorageMapper.formatBytesReadable(500_000L))
+        assertEquals("256 MB", StorageMapper.formatBytesReadable(256_000_000L))
+        assertEquals("807.69 MB", StorageMapper.formatBytesReadable(807_694_464L))
+        assertEquals("1.12 GB", StorageMapper.formatBytesReadable(1_117_320_736L))
+        assertEquals("128 GB", StorageMapper.formatBytesReadable(128_000_000_000L))
     }
 
     @Test

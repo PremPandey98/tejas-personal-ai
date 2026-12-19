@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.AddComment
 import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.MicNone
 import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material3.Icon
@@ -46,6 +47,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -61,6 +63,8 @@ import com.prem.tejas.ui.theme.TejasTheme
 @Composable
 fun AssistantScreen(
     onShowNotice: (String) -> Unit = {},
+    activeModelLabel: String? = null,
+    onOpenModelManager: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: AssistantViewModel = hiltViewModel()
 ) {
@@ -88,6 +92,8 @@ fun AssistantScreen(
     ) {
         AssistantHeader(
             resolvedConfig = uiState.resolvedConfig,
+            activeModelLabel = activeModelLabel,
+            onOpenModelManager = onOpenModelManager,
             onNewConversation = viewModel::startNewConversation,
             modifier = Modifier.padding(vertical = TejasSpacing.md)
         )
@@ -134,6 +140,8 @@ fun AssistantScreen(
 @Composable
 private fun AssistantHeader(
     resolvedConfig: ResolvedAssistantConfig,
+    activeModelLabel: String?,
+    onOpenModelManager: () -> Unit,
     onNewConversation: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -156,7 +164,10 @@ private fun AssistantHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f).padding(end = TejasSpacing.sm)
+        ) {
             Box(
                 modifier = Modifier
                     .size(36.dp)
@@ -176,7 +187,7 @@ private fun AssistantHeader(
                 )
             }
             Spacer(modifier = Modifier.width(TejasSpacing.md))
-            Column {
+            Column(modifier = Modifier.weight(1f, fill = false)) {
                 Text(
                     text = "TEJAS AI",
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
@@ -190,23 +201,59 @@ private fun AssistantHeader(
             }
         }
 
-        Surface(
-            shape = CircleShape,
-            color = colors.darkPurple.copy(alpha = 0.72f),
-            border = BorderStroke(1.dp, colors.glassBorderPurple.copy(alpha = 0.5f))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(TejasSpacing.xs)
         ) {
-            IconButton(
-                onClick = onNewConversation,
-                modifier = Modifier.defaultMinSize(
-                    minWidth = TejasSpacing.minTouchTarget,
-                    minHeight = TejasSpacing.minTouchTarget
-                )
+            if (activeModelLabel != null) {
+                Surface(
+                    onClick = onOpenModelManager,
+                    shape = CircleShape,
+                    color = colors.darkPurple.copy(alpha = 0.72f),
+                    border = BorderStroke(1.dp, colors.glassBorderCyan.copy(alpha = 0.45f)),
+                    modifier = Modifier.defaultMinSize(minHeight = TejasSpacing.minTouchTarget)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Memory,
+                            contentDescription = "Manage local AI models",
+                            tint = colors.brandCyan,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = activeModelLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.brandCyan,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 128.dp)
+                        )
+                    }
+                }
+            }
+
+            Surface(
+                shape = CircleShape,
+                color = colors.darkPurple.copy(alpha = 0.72f),
+                border = BorderStroke(1.dp, colors.glassBorderPurple.copy(alpha = 0.5f))
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.AddComment,
-                    contentDescription = "New conversation",
-                    tint = colors.brandCyan
-                )
+                IconButton(
+                    onClick = onNewConversation,
+                    modifier = Modifier.defaultMinSize(
+                        minWidth = TejasSpacing.minTouchTarget,
+                        minHeight = TejasSpacing.minTouchTarget
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AddComment,
+                        contentDescription = "New conversation",
+                        tint = colors.brandCyan
+                    )
+                }
             }
         }
     }
@@ -337,7 +384,10 @@ private fun AssistantMessageBubble(
                 accentGlowBorder = true,
                 contentPadding = PaddingValues(TejasSpacing.md)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f).padding(end = TejasSpacing.sm)
+        ) {
                     Icon(
                         imageVector = Icons.Rounded.AutoAwesome,
                         contentDescription = null,

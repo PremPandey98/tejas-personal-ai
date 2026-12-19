@@ -62,6 +62,9 @@ ksp {
 }
 
 dependencies {
+    implementation(project(":ai-runtime"))
+    implementation(project(":ai-model-manager"))
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)

@@ -102,8 +102,8 @@ class HomeSummaryCalculatorTest {
             )
         ) as DashboardModuleData.Available
         assertEquals("75% used", storage.data.usagePercentText)
-        assertEquals("75.00 GB / 100.00 GB", storage.data.usedOverTotalText)
-        assertEquals("25.00 GB free", storage.data.availableText)
+        assertEquals("80.53 GB / 107.37 GB", storage.data.usedOverTotalText)
+        assertEquals("26.84 GB free", storage.data.availableText)
 
         val memory = HomeSummaryCalculator.mapMemory(
             DashboardModuleData.Available(
@@ -123,7 +123,7 @@ class HomeSummaryCalculatorTest {
             )
         ) as DashboardModuleData.Available
         assertEquals("50% used", memory.data.usagePercentText)
-        assertEquals("6.00 GB / 12.00 GB", memory.data.usedOverTotalText)
+        assertEquals("6.44 GB / 12.88 GB", memory.data.usedOverTotalText)
 
         val network = HomeSummaryCalculator.mapNetwork(
             DashboardModuleData.Available(

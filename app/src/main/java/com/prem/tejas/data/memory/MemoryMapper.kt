@@ -1,13 +1,9 @@
 package com.prem.tejas.data.memory
 
+import com.prem.tejas.ai.modelmanager.util.DecimalByteFormatter
 import com.prem.tejas.domain.model.MemoryPressureLevel
-import java.util.Locale
 
 object MemoryMapper {
-
-    private const val BYTES_PER_KB = 1024.0
-    private const val BYTES_PER_MB = 1024.0 * 1024.0
-    private const val BYTES_PER_GB = 1024.0 * 1024.0 * 1024.0
 
     fun sanitizeTotalBytes(raw: Long?): Long? =
         raw?.takeIf { it > 0L }
@@ -66,27 +62,15 @@ object MemoryMapper {
         }
     }
 
-    fun formatBytesReadable(bytes: Long?): String {
-        if (bytes == null || bytes < 0L) return "Not available"
-        return when {
-            bytes >= BYTES_PER_GB -> String.format(Locale.US, "%.2f GB", bytes / BYTES_PER_GB)
-            bytes >= BYTES_PER_MB -> String.format(Locale.US, "%.0f MB", bytes / BYTES_PER_MB)
-            else -> String.format(Locale.US, "%.0f KB", bytes / BYTES_PER_KB)
-        }
-    }
+    fun formatBytesReadable(bytes: Long?): String =
+        DecimalByteFormatter.formatBytes(bytes, invalidText = "Not available")
 
-    fun formatBytesAsMb(bytes: Long?): String {
-        if (bytes == null || bytes < 0L) return "Not available"
-        return String.format(Locale.US, "%.0f MB", bytes / BYTES_PER_MB)
-    }
+    fun formatBytesAsMb(bytes: Long?): String =
+        DecimalByteFormatter.formatAsMb(bytes, invalidText = "Not available")
 
     fun formatKbReadable(kb: Int?): String {
         if (kb == null || kb < 0) return "Not available"
-        return if (kb >= 1024) {
-            String.format(Locale.US, "%.1f MB", kb / 1024.0)
-        } else {
-            "$kb KB"
-        }
+        return DecimalByteFormatter.formatBytes(kb.toLong() * 1024L, invalidText = "Not available")
     }
 }
 

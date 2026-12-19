@@ -216,7 +216,7 @@ fun StorageScreen(
 
                     item(key = "storage_note") {
                         Text(
-                            text = "Reported sizes come from Android StatFs in binary GiB (1024³ bytes), which is smaller than base-10 marketed capacity and excludes OS/system partitions.",
+                            text = "Reported sizes come from Android StatFs formatted in decimal GB/MB (1,000³ bytes) and exclude OS/system partitions.",
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.textSecondary,
                             modifier = Modifier.padding(horizontal = TejasSpacing.xs)

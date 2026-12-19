@@ -31,10 +31,11 @@ class MemoryMapperTest {
     fun formatBytesAndKb_producesReadableStrings() {
         assertEquals("Not available", MemoryMapper.formatBytesReadable(null))
         assertEquals("Not available", MemoryMapper.formatBytesReadable(-1L))
-        assertEquals("512 MB", MemoryMapper.formatBytesReadable(512L * 1024 * 1024))
-        assertEquals("12.00 GB", MemoryMapper.formatBytesReadable(12L * 1024 * 1024 * 1024))
-        assertEquals("512 KB", MemoryMapper.formatKbReadable(512))
-        assertEquals("2.0 MB", MemoryMapper.formatKbReadable(2048))
+        assertEquals("500 MB", MemoryMapper.formatBytesReadable(500_000_000L))
+        assertEquals("12 GB", MemoryMapper.formatBytesReadable(12_000_000_000L))
+        assertEquals("12.88 GB", MemoryMapper.formatBytesReadable(12L * 1024 * 1024 * 1024))
+        assertEquals("524.29 KB", MemoryMapper.formatKbReadable(512))
+        assertEquals("2.10 MB", MemoryMapper.formatKbReadable(2048))
         assertEquals("Not available", MemoryMapper.formatKbReadable(null))
     }
 

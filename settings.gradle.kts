@@ -22,4 +22,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "TEJAS"
 include(":app")
+include(":ai-runtime")
+include(":ai-model-manager")
 

@@ -1,5 +1,6 @@
 package com.prem.tejas.di
 
+import com.prem.tejas.ai.modelmanager.data.local.ModelMetadataLocalDataSource
 import com.prem.tejas.data.documents.DocumentExternalLauncher
 import com.prem.tejas.data.documents.ExternalDocumentOpener
 import com.prem.tejas.data.preferences.AndroidThemePreferencesStorage
@@ -25,6 +26,7 @@ import com.prem.tejas.data.repository.NoteRepositoryImpl
 import com.prem.tejas.data.repository.OcrRepositoryImpl
 import com.prem.tejas.data.repository.ProfileRepositoryImpl
 import com.prem.tejas.data.repository.ReminderRepositoryImpl
+import com.prem.tejas.data.repository.RoomModelMetadataLocalDataSource
 import com.prem.tejas.data.repository.SettingsRepositoryImpl
 import com.prem.tejas.data.repository.StorageRepositoryImpl
 import com.prem.tejas.data.repository.TaskRepositoryImpl
@@ -167,5 +169,11 @@ abstract class RepositoryModule {
     abstract fun bindAppPreferencesProvider(
         impl: ProfileAppPreferencesProvider
     ): AppPreferencesProvider
+
+    @Binds
+    @Singleton
+    abstract fun bindModelMetadataLocalDataSource(
+        impl: RoomModelMetadataLocalDataSource
+    ): ModelMetadataLocalDataSource
 }
 

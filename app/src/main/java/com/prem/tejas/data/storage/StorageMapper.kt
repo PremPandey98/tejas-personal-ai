@@ -1,15 +1,12 @@
 package com.prem.tejas.data.storage
 
 import android.os.Environment
+import com.prem.tejas.ai.modelmanager.util.DecimalByteFormatter
 import com.prem.tejas.domain.model.StorageHealthStatus
 import com.prem.tejas.domain.model.StorageVolumeState
-import java.util.Locale
 
 object StorageMapper {
 
-    private const val BYTES_PER_KB = 1024.0
-    private const val BYTES_PER_MB = 1024.0 * 1024.0
-    private const val BYTES_PER_GB = 1024.0 * 1024.0 * 1024.0
     private const val ONE_GIB = 1024L * 1024L * 1024L
     private const val THREE_GIB = 3L * ONE_GIB
 
@@ -92,19 +89,10 @@ object StorageMapper {
         )
     }
 
-    fun formatBytesReadable(bytes: Long?): String {
-        if (bytes == null || bytes < 0L) return "Not available"
-        return when {
-            bytes >= BYTES_PER_GB -> String.format(Locale.US, "%.2f GB", bytes / BYTES_PER_GB)
-            bytes >= BYTES_PER_MB -> String.format(Locale.US, "%.1f MB", bytes / BYTES_PER_MB)
-            bytes >= BYTES_PER_KB -> String.format(Locale.US, "%.0f KB", bytes / BYTES_PER_KB)
-            else -> "$bytes B"
-        }
-    }
+    fun formatBytesReadable(bytes: Long?): String =
+        DecimalByteFormatter.formatBytes(bytes, invalidText = "Not available")
 
-    fun formatBytesAsMb(bytes: Long?): String {
-        if (bytes == null || bytes < 0L) return "Not available"
-        return String.format(Locale.US, "%.0f MB", bytes / BYTES_PER_MB)
-    }
+    fun formatBytesAsMb(bytes: Long?): String =
+        DecimalByteFormatter.formatAsMb(bytes, invalidText = "Not available")
 }
 

@@ -58,6 +58,8 @@ fun SettingsScreen(
     themeMode: TejasThemeMode = TejasThemeMode.DARK,
     onThemeModeChange: (TejasThemeMode) -> Unit = {},
     onOpenProfile: () -> Unit = {},
+    activeModelSubtitle: String = "Local AI Model Manager · Tap to configure",
+    onOpenModelManager: () -> Unit = {},
     onShowNotice: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -199,10 +201,10 @@ fun SettingsScreen(
                 ) {
                     SettingsRowItem(
                         icon = Icons.Rounded.AutoAwesome,
-                        title = "AI Model Status",
-                        subtitle = "Not connected — Local/LLM engine scheduled later",
+                        title = "AI Models",
+                        subtitle = activeModelSubtitle,
                         iconTint = colors.brandCyan,
-                        onClick = { onShowNotice("AI model integration — Coming soon") }
+                        onClick = onOpenModelManager
                     )
                     SettingsDivider()
                     SettingsRowItem(
