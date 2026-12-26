@@ -27,6 +27,15 @@ fun ProfileMemoryEntity.toDomain(): ProfileMemoryItem = ProfileMemoryItem(
     category = category,
     title = title,
     content = content,
+    approvalStatus = approvalStatus,
+    sourceType = sourceType,
+    sourceConversationId = sourceConversationId,
+    sourceMessageId = sourceMessageId,
+    confidence = confidence,
+    tags = tags,
+    expiresAtMillis = expiresAtMillis,
+    supersededById = supersededById,
+    lastUsedAtMillis = lastUsedAtMillis,
     createdAtMillis = createdAtMillis,
     updatedAtMillis = updatedAtMillis
 )
@@ -75,6 +84,7 @@ fun UserProfileEntity.toDomain(
         ),
         memoryState = MemoryPrivacyState(
             isMemoryEnabled = memoryEnabled,
+            isAutoExtractEnabled = memoryAutoExtractEnabled,
             items = memoryItems.map { it.toDomain() }
         ),
         createdAtMillis = createdAtMillis,
@@ -106,6 +116,7 @@ fun UserProfile.toEntity(): UserProfileEntity = UserProfileEntity(
     proactivityLevel = aiPersonalization.proactivityLevel,
     careerDirection = careerPreferences.careerDirection,
     memoryEnabled = memoryState.isMemoryEnabled,
+    memoryAutoExtractEnabled = memoryState.isAutoExtractEnabled,
     createdAtMillis = createdAtMillis,
     updatedAtMillis = updatedAtMillis
 )

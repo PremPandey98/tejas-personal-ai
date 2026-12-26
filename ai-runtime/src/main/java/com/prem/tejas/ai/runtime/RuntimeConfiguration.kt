@@ -3,16 +3,19 @@ package com.prem.tejas.ai.runtime
 /**
  * Sampling controls for GGUF text generation.
  *
- * Defaults align with Task 5.1 validated settings (`temperature = 0.2f`, `topK = 40`,
- * `topP = 0.95f`, `minP = 0.05f`, `seed = 42`). Set [temperature] to `0f` for greedy decoding.
+ * Defaults are tuned for conversational stability on small quantized models (Phase 5.4.2):
+ * `temperature = 0.65f`, `topK = 40`, `topP = 0.9f`, `minP = 0.05f`, `repeatPenalty = 1.12f`,
+ * `repeatLastN = 128`, `seed = -1` (non-deterministic random seed via `LLAMA_DEFAULT_SEED`).
+ * Pass an explicit non-negative [seed] for deterministic tests/benchmarks, or `temperature = 0f`
+ * for greedy decoding.
  */
 data class SamplingParameters(
-    val temperature: Float = 0.2f,
-    val topP: Float = 0.95f,
+    val temperature: Float = 0.65f,
+    val topP: Float = 0.9f,
     val topK: Int = 40,
     val minP: Float = 0.05f,
-    val repeatPenalty: Float = 1.0f,
-    val repeatLastN: Int = 64,
+    val repeatPenalty: Float = 1.12f,
+    val repeatLastN: Int = 128,
     val seed: Int = DEFAULT_SEED,
     val grammar: String? = null,
     val grammarRoot: String = "root"
@@ -51,7 +54,7 @@ data class SamplingParameters(
     }
 
     companion object {
-        const val DEFAULT_SEED: Int = 42
+        const val DEFAULT_SEED: Int = -1
     }
 }
 

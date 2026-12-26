@@ -55,6 +55,8 @@ data class UserProfileEntity(
     val careerDirection: String? = null,
     @ColumnInfo(name = "memory_enabled")
     val memoryEnabled: Boolean = true,
+    @ColumnInfo(name = "memory_auto_extract_enabled", defaultValue = "0")
+    val memoryAutoExtractEnabled: Boolean = false,
     @ColumnInfo(name = "created_at_millis")
     val createdAtMillis: Long = 0L,
     @ColumnInfo(name = "updated_at_millis")

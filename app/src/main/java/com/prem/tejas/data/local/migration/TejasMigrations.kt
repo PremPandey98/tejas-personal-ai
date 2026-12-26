@@ -452,5 +452,126 @@ object TejasMigrations {
             )
         }
     }
+
+    val MIGRATION_12_13: Migration = object : Migration(12, 13) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `conversations` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `title` TEXT NOT NULL,
+                    `model_id` TEXT,
+                    `model_display_name` TEXT,
+                    `is_pinned` INTEGER NOT NULL DEFAULT 0,
+                    `created_at_millis` INTEGER NOT NULL,
+                    `updated_at_millis` INTEGER NOT NULL
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_conversations_is_pinned_updated_at_millis` ON `conversations` (`is_pinned`, `updated_at_millis`)"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_conversations_updated_at_millis` ON `conversations` (`updated_at_millis`)"
+            )
+
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `chat_messages` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `conversation_id` INTEGER NOT NULL,
+                    `role` TEXT NOT NULL,
+                    `content` TEXT NOT NULL,
+                    `status` TEXT NOT NULL,
+                    `model_id` TEXT,
+                    `error_code` TEXT,
+                    `error_message` TEXT,
+                    `prompt_tokens` INTEGER,
+                    `generated_tokens` INTEGER,
+                    `duration_ms` INTEGER,
+                    `created_at_millis` INTEGER NOT NULL,
+                    FOREIGN KEY(`conversation_id`) REFERENCES `conversations`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_chat_messages_conversation_id_created_at_millis_id` ON `chat_messages` (`conversation_id`, `created_at_millis`, `id`)"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_chat_messages_status` ON `chat_messages` (`status`)"
+            )
+        }
+    }
+
+    val MIGRATION_13_14: Migration = object : Migration(13, 14) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            // 1. Add separate automatic memory extraction preference (default disabled).
+            db.execSQL(
+                "ALTER TABLE `user_profile` ADD COLUMN `memory_auto_extract_enabled` INTEGER NOT NULL DEFAULT 0"
+            )
+
+            // 2. Rebuild `profile_memories` additively to add lifecycle metadata and replace the
+            //    old unique `(profile_id, category, normalized_title)` index with a non-unique
+            //    lookup index so rejected or superseded entries never block valid replacements.
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `profile_memories_new` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `profile_id` INTEGER NOT NULL,
+                    `category` TEXT NOT NULL,
+                    `title` TEXT NOT NULL,
+                    `normalized_title` TEXT NOT NULL,
+                    `content` TEXT NOT NULL,
+                    `approval_status` TEXT NOT NULL DEFAULT 'APPROVED',
+                    `source_type` TEXT NOT NULL DEFAULT 'MANUAL',
+                    `source_conversation_id` INTEGER,
+                    `source_message_id` INTEGER,
+                    `confidence` REAL NOT NULL DEFAULT 1.0,
+                    `tags` TEXT,
+                    `expires_at_millis` INTEGER,
+                    `superseded_by_id` INTEGER,
+                    `last_used_at_millis` INTEGER,
+                    `created_at_millis` INTEGER NOT NULL,
+                    `updated_at_millis` INTEGER NOT NULL,
+                    FOREIGN KEY(`profile_id`) REFERENCES `user_profile`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                """
+                INSERT INTO `profile_memories_new` (
+                    `id`, `profile_id`, `category`, `title`, `normalized_title`, `content`,
+                    `approval_status`, `source_type`, `source_conversation_id`, `source_message_id`,
+                    `confidence`, `tags`, `expires_at_millis`, `superseded_by_id`, `last_used_at_millis`,
+                    `created_at_millis`, `updated_at_millis`
+                )
+                SELECT
+                    `id`, `profile_id`, `category`, `title`, `normalized_title`, `content`,
+                    'APPROVED', 'MANUAL', NULL, NULL,
+                    1.0, NULL, NULL, NULL, NULL,
+                    `created_at_millis`, `updated_at_millis`
+                FROM `profile_memories`
+                """.trimIndent()
+            )
+            db.execSQL("DROP TABLE `profile_memories`")
+            db.execSQL("ALTER TABLE `profile_memories_new` RENAME TO `profile_memories`")
+
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_profile_memories_profile_id_category_normalized_title` ON `profile_memories` (`profile_id`, `category`, `normalized_title`)"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_profile_memories_profile_id_category` ON `profile_memories` (`profile_id`, `category`)"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_profile_memories_profile_id_updated_at_millis` ON `profile_memories` (`profile_id`, `updated_at_millis`)"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_profile_memories_profile_id_approval_status_expires_at_millis` ON `profile_memories` (`profile_id`, `approval_status`, `expires_at_millis`)"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_profile_memories_source_conversation_id` ON `profile_memories` (`source_conversation_id`)"
+            )
+        }
+    }
 }
 

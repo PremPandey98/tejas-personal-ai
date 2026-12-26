@@ -429,9 +429,10 @@ GenerationSummaryResult TejasLlamaHandle::generate(
             llama_sampler_chain_add(sampler.get(), llama_sampler_init_min_p(sampling.min_p, 1));
         }
         llama_sampler_chain_add(sampler.get(), llama_sampler_init_temp(sampling.temperature));
+        // Pinned llama.h specifies LLAMA_DEFAULT_SEED (0xFFFFFFFF) for a random seed.
         const uint32_t resolved_seed = (sampling.seed >= 0)
             ? static_cast<uint32_t>(sampling.seed)
-            : std::random_device{}();
+            : LLAMA_DEFAULT_SEED;
         llama_sampler_chain_add(sampler.get(), llama_sampler_init_dist(resolved_seed));
     }
 

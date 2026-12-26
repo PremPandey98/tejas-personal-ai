@@ -7,6 +7,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -50,6 +51,7 @@ import com.prem.tejas.ui.screens.memory.MemoryScreen
 import com.prem.tejas.ui.screens.network.NetworkScreen
 import com.prem.tejas.ui.screens.notes.NotesScreen
 import com.prem.tejas.ui.screens.ocr.OcrScreen
+import com.prem.tejas.ui.screens.memory.MemoryManagementScreen
 import com.prem.tejas.ui.screens.pdfviewer.PdfViewerScreen
 import com.prem.tejas.ui.screens.profile.ProfileScreen
 import com.prem.tejas.ui.screens.reminders.RemindersScreen
@@ -57,6 +59,7 @@ import com.prem.tejas.ui.screens.scan.DocumentScanScreen
 import com.prem.tejas.ui.screens.settings.SettingsScreen
 import com.prem.tejas.ui.screens.storage.StorageScreen
 import com.prem.tejas.ui.screens.tasks.TasksScreen
+import com.prem.tejas.domain.knowledge.KnowledgeCitationTarget
 import com.prem.tejas.domain.model.TimelineNavigationTarget
 import com.prem.tejas.ui.screens.timeline.TimelineScreen
 import com.prem.tejas.ui.theme.TejasTheme
@@ -84,6 +87,7 @@ fun TejasNavigation(
     var pendingNoteId by rememberSaveable { mutableStateOf<Long?>(null) }
     var pendingDocumentId by rememberSaveable { mutableStateOf<Long?>(null) }
     var timelineCalendarEventId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var assistantHomeEntryToken by rememberSaveable { mutableStateOf(0L) }
     val homeListState = rememberLazyListState()
     val exploreListState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -163,6 +167,9 @@ fun TejasNavigation(
                     FloatingTejasNavigation(
                         currentDestination = currentDestination,
                         onDestinationSelected = { destination ->
+                            if (destination == TejasDestination.ASSISTANT && currentDestination == TejasDestination.HOME) {
+                                assistantHomeEntryToken += 1L
+                            }
                             activeOcrDocumentId = null
                             activePdfDocumentId = null
                             activeModulePlaceholder = null
@@ -178,6 +185,7 @@ fun TejasNavigation(
                     .fillMaxSize()
                     .windowInsetsPadding(WindowInsets.statusBars)
                     .padding(bottom = innerPadding.calculateBottomPadding())
+                    .consumeWindowInsets(innerPadding)
             ) {
                 val scanMode = activeScanMode
                 val ocrDocId = activeOcrDocumentId
@@ -277,6 +285,11 @@ fun TejasNavigation(
                     )
                 } else if (moduleTitle == "Hardware & System") {
                     HardwareScreen(
+                        onBack = ::popModule,
+                        onShowMessage = ::showNotice
+                    )
+                } else if (moduleTitle == "Memory Management") {
+                    MemoryManagementScreen(
                         onBack = ::popModule,
                         onShowMessage = ::showNotice
                     )
@@ -381,6 +394,7 @@ fun TejasNavigation(
                                     showNotice("Notifications — Coming soon")
                                 },
                                 onAssistantClick = {
+                                    assistantHomeEntryToken += 1L
                                     currentDestination = TejasDestination.ASSISTANT
                                 },
                                 onAssistantSuggestionClick = { suggestion ->
@@ -405,9 +419,27 @@ fun TejasNavigation(
                             TejasDestination.ASSISTANT -> AssistantScreen(
                                 onShowNotice = ::showNotice,
                                 activeModelLabel = assistantModelBadge,
+                                homeEntryToken = assistantHomeEntryToken,
                                 onOpenModelManager = {
                                     returnModuleOnBack = null
                                     activeModulePlaceholder = "AI Models"
+                                },
+                                onOpenCitationTarget = { target ->
+                                    returnModuleOnBack = null
+                                    when (target) {
+                                        is KnowledgeCitationTarget.Note -> {
+                                            pendingNoteId = target.noteId
+                                            activeModulePlaceholder = "Notes"
+                                        }
+                                        is KnowledgeCitationTarget.PdfPage -> {
+                                            activePdfInitialPage = target.pageNumber
+                                            activePdfDocumentId = target.documentId
+                                        }
+                                        is KnowledgeCitationTarget.Document -> {
+                                            pendingDocumentId = target.documentId
+                                            activeModulePlaceholder = "Documents"
+                                        }
+                                    }
                                 }
                             )
 
@@ -459,6 +491,7 @@ fun TejasNavigation(
                                 themeMode = themeMode,
                                 onThemeModeChange = onThemeModeChange,
                                 onOpenProfile = { activeModulePlaceholder = "My Profile" },
+                                onOpenMemoryManagement = { activeModulePlaceholder = "Memory Management" },
                                 activeModelSubtitle = activeModelSummary,
                                 onOpenModelManager = {
                                     returnModuleOnBack = null

@@ -8,15 +8,49 @@ import org.junit.Test
 class RuntimeConfigurationTest {
 
     @Test
-    fun `default configuration reflects approved Task 5_1 baselines`() {
+    fun `default configuration reflects Phase 5_4_2 conversational sampling defaults`() {
         val cfg = RuntimeConfiguration(modelPath = "/tmp/model.gguf")
         assertEquals(2048, cfg.contextLength)
         assertEquals(4, cfg.threadCount)
         assertEquals(512, cfg.batchSize)
         assertEquals(512, cfg.maxOutputTokens)
-        assertEquals(0.2f, cfg.temperature)
-        assertEquals(0.95f, cfg.topP)
-        assertEquals(42, cfg.seed)
+        assertEquals(0.65f, cfg.temperature)
+        assertEquals(0.9f, cfg.topP)
+        assertEquals(40, cfg.sampling.topK)
+        assertEquals(0.05f, cfg.sampling.minP)
+        assertEquals(1.12f, cfg.sampling.repeatPenalty)
+        assertEquals(128, cfg.sampling.repeatLastN)
+        assertEquals(-1, cfg.seed)
+    }
+
+    @Test
+    fun `explicit deterministic seed and sampling overrides are preserved`() {
+        val custom = SamplingParameters(
+            temperature = 0.0f,
+            topP = 1.0f,
+            repeatPenalty = 1.05f,
+            repeatLastN = 256,
+            seed = 12345
+        )
+        assertEquals(12345, custom.seed)
+        assertEquals(1.05f, custom.repeatPenalty)
+        assertEquals(256, custom.repeatLastN)
+        assertEquals(0.0f, custom.temperature)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `rejects seed below negative one`() {
+        SamplingParameters(seed = -2)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `rejects repeatPenalty above range`() {
+        SamplingParameters(repeatPenalty = 2.5f)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `rejects negative repeatLastN`() {
+        SamplingParameters(repeatLastN = -1)
     }
 
     @Test(expected = IllegalArgumentException::class)

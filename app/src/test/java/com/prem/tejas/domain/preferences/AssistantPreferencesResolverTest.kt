@@ -150,6 +150,7 @@ class AssistantPreferencesResolverTest {
             override suspend fun toggleLearningMethod(method: LearningMethod) =
                 Result.success(UserProfile())
             override suspend fun setMemoryEnabled(enabled: Boolean) = Result.success(UserProfile())
+            override suspend fun setMemoryAutoExtractEnabled(enabled: Boolean) = Result.success(UserProfile())
             override suspend fun addMemoryItem(
                 category: com.prem.tejas.domain.model.MemoryCategory,
                 title: String,

@@ -24,6 +24,7 @@ interface ProfileRepository {
     suspend fun updateCareerOverview(currentProfession: String?, careerDirection: String?): Result<UserProfile>
     suspend fun toggleLearningMethod(method: LearningMethod): Result<UserProfile>
     suspend fun setMemoryEnabled(enabled: Boolean): Result<UserProfile>
+    suspend fun setMemoryAutoExtractEnabled(enabled: Boolean): Result<UserProfile>
     suspend fun addMemoryItem(category: MemoryCategory, title: String, content: String): Result<UserProfile>
     suspend fun updateMemoryItem(
         memoryId: Long,

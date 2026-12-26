@@ -8,6 +8,8 @@ import com.prem.tejas.data.local.entity.ProfileMemoryEntity
 import com.prem.tejas.data.local.entity.UserProfileEntity
 import com.prem.tejas.data.mapper.toDomain
 import com.prem.tejas.data.profile.ProfilePhotoStorage
+import com.prem.tejas.domain.memory.SensitiveDataGuard
+import com.prem.tejas.domain.memory.SensitiveDataVerdict
 import com.prem.tejas.domain.model.AiPersonalizationPreferences
 import com.prem.tejas.domain.model.LearningMethod
 import com.prem.tejas.domain.model.MemoryCategory
@@ -29,7 +31,8 @@ import javax.inject.Singleton
 class ProfileRepositoryImpl @Inject constructor(
     private val profileDao: ProfileDao,
     private val photoStorage: ProfilePhotoStorage,
-    @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher
+    @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    private val sensitiveDataGuard: SensitiveDataGuard = SensitiveDataGuard()
 ) : ProfileRepository {
 
     override fun observeProfile(): Flow<UserProfile?> =
@@ -358,6 +361,25 @@ class ProfileRepositoryImpl @Inject constructor(
             }
         }
 
+    override suspend fun setMemoryAutoExtractEnabled(enabled: Boolean): Result<UserProfile> =
+        withContext(ioDispatcher) {
+            runCatching {
+                val now = System.currentTimeMillis()
+                val existing = profileDao.getProfile()
+                val createdAt = existing?.createdAtMillis?.takeIf { it > 0L } ?: now
+                val base = existing ?: UserProfileEntity(id = UserProfile.SINGLE_PROFILE_ID)
+                val updated = base.copy(
+                    id = UserProfile.SINGLE_PROFILE_ID,
+                    photoPath = existing?.photoPath?.takeIf { photoStorage.photoExists(it) },
+                    memoryAutoExtractEnabled = enabled,
+                    createdAtMillis = createdAt,
+                    updatedAtMillis = now
+                )
+                profileDao.upsert(updated)
+                loadDomainProfile(updated)
+            }
+        }
+
     override suspend fun addMemoryItem(
         category: MemoryCategory,
         title: String,
@@ -371,6 +393,10 @@ class ProfileRepositoryImpl @Inject constructor(
             }
             val (cleanedTitle, cleanedContent) = ProfileValidator.validateMemoryItem(title, content)
                 .getOrThrow()
+            val guard = sensitiveDataGuard.inspect(cleanedTitle, cleanedContent)
+            if (guard.verdict != SensitiveDataVerdict.SAFE) {
+                throw IllegalArgumentException(guard.safeMessage)
+            }
             val normalizedTitle = ProfileValidator.normalizeEntryKey(cleanedTitle)
             val duplicate = profileDao.findMemoryByNormalizedTitle(
                 category = category,
@@ -410,6 +436,10 @@ class ProfileRepositoryImpl @Inject constructor(
                 ?: throw IllegalArgumentException("Memory item not found.")
             val (cleanedTitle, cleanedContent) = ProfileValidator.validateMemoryItem(title, content)
                 .getOrThrow()
+            val guard = sensitiveDataGuard.inspect(cleanedTitle, cleanedContent)
+            if (guard.verdict != SensitiveDataVerdict.SAFE) {
+                throw IllegalArgumentException(guard.safeMessage)
+            }
             val normalizedTitle = ProfileValidator.normalizeEntryKey(cleanedTitle)
             val duplicate = profileDao.findMemoryByNormalizedTitle(
                 category = category,

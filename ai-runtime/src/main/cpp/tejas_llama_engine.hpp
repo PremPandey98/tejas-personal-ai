@@ -25,13 +25,13 @@ struct ChatMessageInput {
 };
 
 struct SamplingConfigInput {
-    float temperature = 0.2f;
-    float top_p = 0.95f;
+    float temperature = 0.65f;
+    float top_p = 0.9f;
     int32_t top_k = 40;
     float min_p = 0.05f;
-    float repeat_penalty = 1.0f;
-    int32_t repeat_last_n = 64;
-    int32_t seed = 42;
+    float repeat_penalty = 1.12f;
+    int32_t repeat_last_n = 128;
+    int32_t seed = -1;
     std::string grammar;
     std::string grammar_root = "root";
 };

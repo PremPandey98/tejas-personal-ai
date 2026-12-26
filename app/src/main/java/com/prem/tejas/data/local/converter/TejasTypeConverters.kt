@@ -3,6 +3,8 @@ package com.prem.tejas.data.local.converter
 import androidx.room.TypeConverter
 import com.prem.tejas.domain.model.AssistantPersonality
 import com.prem.tejas.domain.model.CalendarEventCategory
+import com.prem.tejas.domain.model.ChatMessageRole
+import com.prem.tejas.domain.model.ChatMessageStatus
 import com.prem.tejas.domain.model.CommunicationStyle
 import com.prem.tejas.domain.model.DocumentCategory
 import com.prem.tejas.domain.model.GoalCategory
@@ -11,7 +13,9 @@ import com.prem.tejas.domain.model.GoalStatus
 import com.prem.tejas.domain.model.HabitCategory
 import com.prem.tejas.domain.model.HabitScheduleType
 import com.prem.tejas.domain.model.LearningMethod
+import com.prem.tejas.domain.model.MemoryApprovalStatus
 import com.prem.tejas.domain.model.MemoryCategory
+import com.prem.tejas.domain.model.MemorySourceType
 import com.prem.tejas.domain.model.NoteCategory
 import com.prem.tejas.domain.model.OcrStatus
 import com.prem.tejas.domain.model.ProactivityLevel
@@ -183,5 +187,43 @@ class TejasTypeConverters {
     fun toMemoryCategory(value: String): MemoryCategory =
         runCatching { MemoryCategory.valueOf(value) }
             .getOrDefault(MemoryCategory.CUSTOM)
+
+    @TypeConverter
+    fun fromMemoryApprovalStatus(value: MemoryApprovalStatus): String = value.name
+
+    /** Falls back to [MemoryApprovalStatus.PENDING_REVIEW] so unknown statuses never auto-approve. */
+    @TypeConverter
+    fun toMemoryApprovalStatus(value: String): MemoryApprovalStatus =
+        runCatching { MemoryApprovalStatus.valueOf(value) }
+            .getOrDefault(MemoryApprovalStatus.PENDING_REVIEW)
+
+    @TypeConverter
+    fun fromMemorySourceType(value: MemorySourceType): String = value.name
+
+    @TypeConverter
+    fun toMemorySourceType(value: String): MemorySourceType =
+        runCatching { MemorySourceType.valueOf(value) }
+            .getOrDefault(MemorySourceType.MANUAL)
+
+    @TypeConverter
+    fun fromChatMessageRole(value: ChatMessageRole): String = value.name
+
+    /** Falls back to [ChatMessageRole.USER] for unknown persisted role values. */
+    @TypeConverter
+    fun toChatMessageRole(value: String): ChatMessageRole =
+        runCatching { ChatMessageRole.valueOf(value) }
+            .getOrDefault(ChatMessageRole.USER)
+
+    @TypeConverter
+    fun fromChatMessageStatus(value: ChatMessageStatus): String = value.name
+
+    /**
+     * Falls back to [ChatMessageStatus.INTERRUPTED] for unknown persisted status values so
+     * unrecognized rows never appear permanently stuck in a streaming state.
+     */
+    @TypeConverter
+    fun toChatMessageStatus(value: String): ChatMessageStatus =
+        runCatching { ChatMessageStatus.valueOf(value) }
+            .getOrDefault(ChatMessageStatus.INTERRUPTED)
 }
 

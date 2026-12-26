@@ -9,6 +9,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.prem.tejas.data.local.TejasDatabase
 import com.prem.tejas.data.local.entity.AiModelEntity
 import com.prem.tejas.data.local.entity.CalendarEventEntity
+import com.prem.tejas.data.local.entity.ChatMessageEntity
+import com.prem.tejas.data.local.entity.ConversationEntity
 import com.prem.tejas.data.local.entity.DocumentEntity
 import com.prem.tejas.data.local.entity.DocumentOcrPageEntity
 import com.prem.tejas.data.local.entity.DocumentOcrStatusEntity
@@ -23,11 +25,15 @@ import com.prem.tejas.data.local.entity.ProfileLearningMethodEntity
 import com.prem.tejas.data.local.entity.ProfileMemoryEntity
 import com.prem.tejas.data.local.entity.UserProfileEntity
 import com.prem.tejas.domain.model.CalendarEventCategory
+import com.prem.tejas.domain.model.ChatMessageRole
+import com.prem.tejas.domain.model.ChatMessageStatus
 import com.prem.tejas.domain.model.CommunicationStyle
 import com.prem.tejas.domain.model.DocumentCategory
 import com.prem.tejas.domain.model.HabitScheduleType
 import com.prem.tejas.domain.model.LearningMethod
+import com.prem.tejas.domain.model.MemoryApprovalStatus
 import com.prem.tejas.domain.model.MemoryCategory
+import com.prem.tejas.domain.model.MemorySourceType
 import com.prem.tejas.domain.model.NoteCategory
 import com.prem.tejas.domain.model.OcrStatus
 import com.prem.tejas.domain.model.ProfileEntryCategory
@@ -57,6 +63,8 @@ class TejasMigrationTest {
     private val testDbNameV9To10 = "tejas_migration_9_to_10_test.db"
     private val testDbNameV10To11 = "tejas_migration_10_to_11_test.db"
     private val testDbNameV11To12 = "tejas_migration_11_to_12_test.db"
+    private val testDbNameV12To13 = "tejas_migration_12_to_13_test.db"
+    private val testDbNameV13To14 = "tejas_migration_13_to_14_test.db"
 
     @get:Rule
     val helper: MigrationTestHelper = MigrationTestHelper(
@@ -124,7 +132,7 @@ class TejasMigrationTest {
             TejasDatabase::class.java,
             testDbNameV1To2
         )
-            .addMigrations(TejasMigrations.MIGRATION_1_2, TejasMigrations.MIGRATION_2_3, TejasMigrations.MIGRATION_3_4, TejasMigrations.MIGRATION_4_5, TejasMigrations.MIGRATION_5_6, TejasMigrations.MIGRATION_6_7, TejasMigrations.MIGRATION_7_8, TejasMigrations.MIGRATION_8_9, TejasMigrations.MIGRATION_9_10, TejasMigrations.MIGRATION_10_11, TejasMigrations.MIGRATION_11_12)
+            .addMigrations(TejasMigrations.MIGRATION_1_2, TejasMigrations.MIGRATION_2_3, TejasMigrations.MIGRATION_3_4, TejasMigrations.MIGRATION_4_5, TejasMigrations.MIGRATION_5_6, TejasMigrations.MIGRATION_6_7, TejasMigrations.MIGRATION_7_8, TejasMigrations.MIGRATION_8_9, TejasMigrations.MIGRATION_9_10, TejasMigrations.MIGRATION_10_11, TejasMigrations.MIGRATION_11_12, TejasMigrations.MIGRATION_12_13, TejasMigrations.MIGRATION_13_14)
             .build()
 
         try {
@@ -225,7 +233,7 @@ class TejasMigrationTest {
             TejasDatabase::class.java,
             testDbNameV2To3
         )
-            .addMigrations(TejasMigrations.MIGRATION_1_2, TejasMigrations.MIGRATION_2_3, TejasMigrations.MIGRATION_3_4, TejasMigrations.MIGRATION_4_5, TejasMigrations.MIGRATION_5_6, TejasMigrations.MIGRATION_6_7, TejasMigrations.MIGRATION_7_8, TejasMigrations.MIGRATION_8_9, TejasMigrations.MIGRATION_9_10, TejasMigrations.MIGRATION_10_11, TejasMigrations.MIGRATION_11_12)
+            .addMigrations(TejasMigrations.MIGRATION_1_2, TejasMigrations.MIGRATION_2_3, TejasMigrations.MIGRATION_3_4, TejasMigrations.MIGRATION_4_5, TejasMigrations.MIGRATION_5_6, TejasMigrations.MIGRATION_6_7, TejasMigrations.MIGRATION_7_8, TejasMigrations.MIGRATION_8_9, TejasMigrations.MIGRATION_9_10, TejasMigrations.MIGRATION_10_11, TejasMigrations.MIGRATION_11_12, TejasMigrations.MIGRATION_12_13, TejasMigrations.MIGRATION_13_14)
             .build()
 
         try {
@@ -393,7 +401,9 @@ class TejasMigrationTest {
                 TejasMigrations.MIGRATION_8_9,
                 TejasMigrations.MIGRATION_9_10,
                 TejasMigrations.MIGRATION_10_11,
-                TejasMigrations.MIGRATION_11_12
+                TejasMigrations.MIGRATION_11_12,
+                TejasMigrations.MIGRATION_12_13,
+                TejasMigrations.MIGRATION_13_14
             )
             .build()
 
@@ -525,7 +535,9 @@ class TejasMigrationTest {
                 TejasMigrations.MIGRATION_8_9,
                 TejasMigrations.MIGRATION_9_10,
                 TejasMigrations.MIGRATION_10_11,
-                TejasMigrations.MIGRATION_11_12
+                TejasMigrations.MIGRATION_11_12,
+                TejasMigrations.MIGRATION_12_13,
+                TejasMigrations.MIGRATION_13_14
             )
             .build()
 
@@ -661,7 +673,9 @@ class TejasMigrationTest {
                 TejasMigrations.MIGRATION_8_9,
                 TejasMigrations.MIGRATION_9_10,
                 TejasMigrations.MIGRATION_10_11,
-                TejasMigrations.MIGRATION_11_12
+                TejasMigrations.MIGRATION_11_12,
+                TejasMigrations.MIGRATION_12_13,
+                TejasMigrations.MIGRATION_13_14
             )
             .build()
 
@@ -783,7 +797,9 @@ class TejasMigrationTest {
                 TejasMigrations.MIGRATION_8_9,
                 TejasMigrations.MIGRATION_9_10,
                 TejasMigrations.MIGRATION_10_11,
-                TejasMigrations.MIGRATION_11_12
+                TejasMigrations.MIGRATION_11_12,
+                TejasMigrations.MIGRATION_12_13,
+                TejasMigrations.MIGRATION_13_14
             )
             .build()
 
@@ -889,7 +905,9 @@ class TejasMigrationTest {
                 TejasMigrations.MIGRATION_8_9,
                 TejasMigrations.MIGRATION_9_10,
                 TejasMigrations.MIGRATION_10_11,
-                TejasMigrations.MIGRATION_11_12
+                TejasMigrations.MIGRATION_11_12,
+                TejasMigrations.MIGRATION_12_13,
+                TejasMigrations.MIGRATION_13_14
             )
             .build()
 
@@ -982,7 +1000,9 @@ class TejasMigrationTest {
                 TejasMigrations.MIGRATION_8_9,
                 TejasMigrations.MIGRATION_9_10,
                 TejasMigrations.MIGRATION_10_11,
-                TejasMigrations.MIGRATION_11_12
+                TejasMigrations.MIGRATION_11_12,
+                TejasMigrations.MIGRATION_12_13,
+                TejasMigrations.MIGRATION_13_14
             )
             .build()
 
@@ -1070,7 +1090,9 @@ class TejasMigrationTest {
                 TejasMigrations.MIGRATION_8_9,
                 TejasMigrations.MIGRATION_9_10,
                 TejasMigrations.MIGRATION_10_11,
-                TejasMigrations.MIGRATION_11_12
+                TejasMigrations.MIGRATION_11_12,
+                TejasMigrations.MIGRATION_12_13,
+                TejasMigrations.MIGRATION_13_14
             )
             .build()
 
@@ -1193,7 +1215,9 @@ class TejasMigrationTest {
                 TejasMigrations.MIGRATION_8_9,
                 TejasMigrations.MIGRATION_9_10,
                 TejasMigrations.MIGRATION_10_11,
-                TejasMigrations.MIGRATION_11_12
+                TejasMigrations.MIGRATION_11_12,
+                TejasMigrations.MIGRATION_12_13,
+                TejasMigrations.MIGRATION_13_14
             )
             .build()
 
@@ -1220,25 +1244,31 @@ class TejasMigrationTest {
             )
             assertTrue(memId > 0L)
 
-            // Duplicate normalized title in same category must fail unique index
-            try {
-                roomDb.profileDao().insertMemoryItem(
-                    ProfileMemoryEntity(
-                        profileId = 1L,
-                        category = MemoryCategory.PREFERENCES,
-                        title = "workspace",
-                        normalizedTitle = "workspace",
-                        content = "Duplicate",
-                        createdAtMillis = 1700000200000L,
-                        updatedAtMillis = 1700000200000L
-                    )
-                )
-                fail("Expected SQLiteConstraintException for duplicate (profile_id, category, normalized_title)")
-            } catch (_: SQLiteConstraintException) {
-                // Expected unique constraint enforcement
-            }
-
-            assertEquals(1, roomDb.profileDao().getMemoryItems().size)
+            // In v14, uniqueness of active approved memories is enforced at the DAO/repository
+            // boundary so rejected/superseded rows never block valid replacements.
+            val replacementId = roomDb.profileDao().replaceAndApproveMemory(
+                oldMemoryId = memId,
+                replacement = ProfileMemoryEntity(
+                    profileId = 1L,
+                    category = MemoryCategory.PREFERENCES,
+                    title = "workspace",
+                    normalizedTitle = "workspace",
+                    content = "Updated preference",
+                    createdAtMillis = 1700000200001L,
+                    updatedAtMillis = 1700000200001L
+                ),
+                updatedAtMillis = 1700000200001L
+            )
+            assertEquals(
+                replacementId,
+                roomDb.profileDao().findMemoryByNormalizedTitle(
+                    profileId = 1L,
+                    category = MemoryCategory.PREFERENCES,
+                    normalizedTitle = "workspace"
+                )?.id
+            )
+            assertEquals(2, roomDb.profileDao().getMemoryItems().size)
+            assertEquals(1, roomDb.profileDao().getApprovedActiveMemories(1700000200002L).size)
             roomDb.profileDao().clearAllMemoryItems()
             assertTrue(roomDb.profileDao().getMemoryItems().isEmpty())
 
@@ -1308,7 +1338,9 @@ class TejasMigrationTest {
                 TejasMigrations.MIGRATION_8_9,
                 TejasMigrations.MIGRATION_9_10,
                 TejasMigrations.MIGRATION_10_11,
-                TejasMigrations.MIGRATION_11_12
+                TejasMigrations.MIGRATION_11_12,
+                TejasMigrations.MIGRATION_12_13,
+                TejasMigrations.MIGRATION_13_14
             )
             .build()
 
@@ -1362,6 +1394,452 @@ class TejasMigrationTest {
         } finally {
             roomDb.close()
             targetContext.deleteDatabase(testDbNameV11To12)
+        }
+    }
+
+    @Test
+    fun migrate12To13_preservesExistingDataAndCreatesConversationTables() = runBlocking {
+        val targetContext = assertIsolatedTargetPackage()
+        targetContext.deleteDatabase(testDbNameV12To13)
+
+        helper.createDatabase(testDbNameV12To13, 12).apply {
+            execSQL(
+                """
+                INSERT INTO notes (id, title, content, category, tags, is_pinned, is_archived, is_trashed, created_at_millis, updated_at_millis)
+                VALUES (1, 'Preserve Note v12', 'Important note before v13', 'PERSONAL', '', 0, 0, 0, 1700000000000, 1700000000000)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT OR REPLACE INTO user_profile (id, full_name, preferred_language, memory_enabled, created_at_millis, updated_at_millis)
+                VALUES (1, 'Prem Pandey', 'en', 1, 1700000000000, 1700000000000)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO ai_models (
+                    model_id, catalog_id, display_name, family, parameter_size, quantization,
+                    model_format, architecture, managed_relative_path, file_size_bytes, sha256_hash,
+                    checksum_provenance, publisher, license_name, license_url, source_type,
+                    source_display_name, installed_at_millis, last_used_at_millis, last_verified_at_millis,
+                    verification_status, compatibility_status, gguf_version, recommended_context_length,
+                    recommended_threads, estimated_peak_ram_bytes
+                ) VALUES (
+                    'qwen2_5_1_5b', 'qwen2_5_1_5b', 'Qwen2.5 1.5B', 'Qwen2.5', '1.54B', 'Q4_K_M',
+                    'GGUF', 'qwen2', 'qwen.gguf', 1117320736, 'abc123def456',
+                    'PUBLISHER_VERIFIED', 'Qwen', 'Apache-2.0', NULL, 'CATALOG_DOWNLOAD',
+                    NULL, 1700000000000, NULL, 1700000000000,
+                    'VERIFIED_PUBLISHER', 'VERIFIED_RECOMMENDED', 3, 2048, 4, 2233000000
+                )
+                """.trimIndent()
+            )
+            close()
+        }
+
+        val migratedSqlDb = helper.runMigrationsAndValidate(
+            testDbNameV12To13,
+            13,
+            true,
+            TejasMigrations.MIGRATION_12_13
+        )
+        assertEquals(13, migratedSqlDb.version)
+
+        migratedSqlDb.query("PRAGMA integrity_check").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("ok", cursor.getString(0))
+        }
+        migratedSqlDb.query("PRAGMA foreign_key_check").use { cursor ->
+            assertFalse("Unexpected foreign key violation after v12->v13 migration", cursor.moveToFirst())
+        }
+
+        val expectedObjects = setOf(
+            "conversations",
+            "chat_messages",
+            "notes_fts",
+            "document_ocr_pages_fts",
+            "index_conversations_is_pinned_updated_at_millis",
+            "index_conversations_updated_at_millis",
+            "index_chat_messages_conversation_id_created_at_millis_id",
+            "index_chat_messages_status",
+            "room_fts_content_sync_notes_fts_AFTER_INSERT",
+            "room_fts_content_sync_document_ocr_pages_fts_AFTER_INSERT"
+        )
+        val existingObjects = mutableSetOf<String>()
+        migratedSqlDb.query("SELECT name FROM sqlite_master").use { cursor ->
+            while (cursor.moveToNext()) {
+                existingObjects.add(cursor.getString(0))
+            }
+        }
+        expectedObjects.forEach { name ->
+            assertTrue("Expected SQLite object '$name' to exist after v12->v13", existingObjects.contains(name))
+        }
+        migratedSqlDb.close()
+
+        val roomDb = Room.databaseBuilder(
+            targetContext,
+            TejasDatabase::class.java,
+            testDbNameV12To13
+        )
+            .addMigrations(
+                TejasMigrations.MIGRATION_1_2,
+                TejasMigrations.MIGRATION_2_3,
+                TejasMigrations.MIGRATION_3_4,
+                TejasMigrations.MIGRATION_4_5,
+                TejasMigrations.MIGRATION_5_6,
+                TejasMigrations.MIGRATION_6_7,
+                TejasMigrations.MIGRATION_7_8,
+                TejasMigrations.MIGRATION_8_9,
+                TejasMigrations.MIGRATION_9_10,
+                TejasMigrations.MIGRATION_10_11,
+                TejasMigrations.MIGRATION_11_12,
+                TejasMigrations.MIGRATION_12_13,
+                TejasMigrations.MIGRATION_13_14
+            )
+            .build()
+
+        try {
+            // 1. Existing records preserved
+            assertEquals("Preserve Note v12", roomDb.noteDao().getById(1L)?.title)
+            assertEquals("Prem Pandey", roomDb.profileDao().getProfile()?.fullName)
+            assertEquals(1, roomDb.aiModelDao().getAll().size)
+
+            val convDao = roomDb.conversationDao()
+            val msgDao = roomDb.chatMessageDao()
+
+            // 2. Insert conversations (one populated, one empty, one pinned)
+            val convA = convDao.insert(
+                ConversationEntity(
+                    title = "Chat A",
+                    modelId = "qwen2_5_1_5b",
+                    modelDisplayName = "Qwen2.5 1.5B",
+                    isPinned = false,
+                    createdAtMillis = 1000L,
+                    updatedAtMillis = 2000L
+                )
+            )
+            val convEmptyPinned = convDao.insert(
+                ConversationEntity(
+                    title = "Empty Pinned",
+                    modelId = null,
+                    modelDisplayName = null,
+                    isPinned = true,
+                    createdAtMillis = 1500L,
+                    updatedAtMillis = 1500L
+                )
+            )
+
+            // 3. Insert messages in convA
+            val msgUser = msgDao.insert(
+                ChatMessageEntity(
+                    conversationId = convA,
+                    role = ChatMessageRole.USER,
+                    content = "Hello TEJAS",
+                    status = ChatMessageStatus.COMPLETED,
+                    createdAtMillis = 1100L
+                )
+            )
+            val msgStream = msgDao.insert(
+                ChatMessageEntity(
+                    conversationId = convA,
+                    role = ChatMessageRole.ASSISTANT,
+                    content = "Partial...",
+                    status = ChatMessageStatus.STREAMING,
+                    modelId = "qwen2_5_1_5b",
+                    createdAtMillis = 1200L
+                )
+            )
+
+            // 4. Verify ordering & empty conversation in summaries
+            val summaries = convDao.observeSummaries().first()
+            assertEquals(2, summaries.size)
+            assertEquals(convEmptyPinned, summaries[0].id)
+            assertEquals(0, summaries[0].messageCount)
+            assertNull(summaries[0].lastMessagePreview)
+            assertEquals(convA, summaries[1].id)
+            assertEquals(2, summaries[1].messageCount)
+            assertEquals("Partial...", summaries[1].lastMessagePreview)
+            assertEquals(ChatMessageRole.ASSISTANT, summaries[1].lastMessageRole)
+
+            // 5. Streaming update & stale recovery
+            assertEquals(1, msgDao.updateStreamingContent(msgStream, "Partial updated"))
+            assertEquals(0, msgDao.updateStreamingContent(msgUser, "Should not overwrite completed"))
+            assertEquals(1, msgDao.markStaleStreamingInterrupted("INTERRUPTED", "Recovered on startup"))
+            val afterRecover = msgDao.getMessages(convA)
+            assertEquals(ChatMessageStatus.COMPLETED, afterRecover[0].status)
+            assertEquals(ChatMessageStatus.INTERRUPTED, afterRecover[1].status)
+            assertEquals("Partial updated", afterRecover[1].content)
+
+            // 6. Deleting an installed AI model must NOT delete conversations or messages
+            assertEquals(1, roomDb.aiModelDao().deleteById("qwen2_5_1_5b"))
+            assertNotNull(convDao.getById(convA))
+            assertEquals(2, msgDao.getMessages(convA).size)
+
+            // 7. Cascade delete removes only the deleted conversation's messages
+            val convB = convDao.insert(
+                ConversationEntity(
+                    title = "Chat B",
+                    createdAtMillis = 3000L,
+                    updatedAtMillis = 3000L
+                )
+            )
+            msgDao.insert(
+                ChatMessageEntity(
+                    conversationId = convB,
+                    role = ChatMessageRole.USER,
+                    content = "Keep me",
+                    status = ChatMessageStatus.COMPLETED,
+                    createdAtMillis = 3100L
+                )
+            )
+
+            assertEquals(1, convDao.deleteById(convA))
+            assertNull(convDao.getById(convA))
+            assertTrue(msgDao.getMessages(convA).isEmpty())
+            assertEquals(1, msgDao.getMessages(convB).size)
+            assertEquals("Keep me", msgDao.getMessages(convB).first().content)
+        } finally {
+            roomDb.close()
+            targetContext.deleteDatabase(testDbNameV12To13)
+        }
+    }
+
+    @Test
+    fun migrate13To14_preservesMemoryDataAndAddsLifecycleMetadata() = runBlocking {
+        val targetContext = assertIsolatedTargetPackage()
+        targetContext.deleteDatabase(testDbNameV13To14)
+
+        // 1. Seed a real v13 database with profile, existing P4 memory, note, conversation, and chat message
+        helper.createDatabase(testDbNameV13To14, 13).apply {
+            execSQL(
+                """
+                INSERT INTO user_profile (id, full_name, preferred_language, communication_style, memory_enabled, created_at_millis, updated_at_millis)
+                VALUES (1, 'Prem Pandey', 'en', 'FRIENDLY', 1, 1700000000000, 1700000000000)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO profile_memories (id, profile_id, category, title, normalized_title, content, created_at_millis, updated_at_millis)
+                VALUES (7, 1, 'PREFERENCES', 'Code Style', 'code style', 'Prefers concise Kotlin examples', 1700000001000, 1700000002000)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO notes (id, title, content, category, tags, is_pinned, is_archived, is_trashed, trashed_at_millis, created_at_millis, updated_at_millis)
+                VALUES (1, 'Preserve Note v13', 'FTS searchable body', 'PERSONAL', 'v13', 0, 0, 0, NULL, 1700000000000, 1700000000000)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO conversations (id, title, model_id, model_display_name, is_pinned, created_at_millis, updated_at_millis)
+                VALUES (100, 'Source Chat', 'qwen2_5_1_5b', 'Qwen2.5 1.5B', 0, 1700000000000, 1700000000000)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO chat_messages (id, conversation_id, role, content, status, model_id, created_at_millis)
+                VALUES (200, 100, 'USER', 'Remember I prefer concise Kotlin', 'COMPLETED', 'qwen2_5_1_5b', 1700000001000)
+                """.trimIndent()
+            )
+            close()
+        }
+
+        // 2. Migrate v13 -> v14 and validate exported schema, integrity, and foreign keys
+        val migratedSqlDb = helper.runMigrationsAndValidate(
+            testDbNameV13To14,
+            14,
+            true,
+            TejasMigrations.MIGRATION_13_14
+        )
+        migratedSqlDb.query("PRAGMA integrity_check").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("ok", cursor.getString(0))
+        }
+        migratedSqlDb.query("PRAGMA foreign_key_check").use { cursor ->
+            assertFalse("Unexpected FK violation after v13->v14", cursor.moveToFirst())
+        }
+        migratedSqlDb.close()
+
+        val roomDb = Room.databaseBuilder(
+            targetContext,
+            TejasDatabase::class.java,
+            testDbNameV13To14
+        )
+            .addMigrations(
+                TejasMigrations.MIGRATION_1_2,
+                TejasMigrations.MIGRATION_2_3,
+                TejasMigrations.MIGRATION_3_4,
+                TejasMigrations.MIGRATION_4_5,
+                TejasMigrations.MIGRATION_5_6,
+                TejasMigrations.MIGRATION_6_7,
+                TejasMigrations.MIGRATION_7_8,
+                TejasMigrations.MIGRATION_8_9,
+                TejasMigrations.MIGRATION_9_10,
+                TejasMigrations.MIGRATION_10_11,
+                TejasMigrations.MIGRATION_11_12,
+                TejasMigrations.MIGRATION_12_13,
+                TejasMigrations.MIGRATION_13_14
+            )
+            .build()
+
+        try {
+            val profileDao = roomDb.profileDao()
+            val convDao = roomDb.conversationDao()
+
+            // Existing profile & personalization preserved; auto-extract defaults to false
+            val profile = profileDao.getProfile()
+            assertNotNull(profile)
+            assertEquals("Prem Pandey", profile!!.fullName)
+            assertEquals("en", profile.preferredLanguage)
+            assertEquals(CommunicationStyle.FRIENDLY, profile.communicationStyle)
+            assertTrue(profile.memoryEnabled)
+            assertFalse(profile.memoryAutoExtractEnabled)
+
+            // New profile entity default is also false
+            assertFalse(UserProfileEntity().memoryAutoExtractEnabled)
+
+            // Existing P4 memory preserved with APPROVED + MANUAL + confidence 1.0 + nullable optional fields
+            val migratedMem = profileDao.getMemoryItemById(7L)
+            assertNotNull(migratedMem)
+            assertEquals("Code Style", migratedMem!!.title)
+            assertEquals("Prefers concise Kotlin examples", migratedMem.content)
+            assertEquals(MemoryApprovalStatus.APPROVED, migratedMem.approvalStatus)
+            assertEquals(MemorySourceType.MANUAL, migratedMem.sourceType)
+            assertEquals(1.0f, migratedMem.confidence, 0.0001f)
+            assertNull(migratedMem.sourceConversationId)
+            assertNull(migratedMem.sourceMessageId)
+            assertNull(migratedMem.tags)
+            assertNull(migratedMem.expiresAtMillis)
+            assertNull(migratedMem.supersededById)
+            assertNull(migratedMem.lastUsedAtMillis)
+
+            // Existing Note / FTS preserved
+            assertEquals("Preserve Note v13", roomDb.noteDao().getById(1L)?.title)
+            assertEquals(1, roomDb.noteDao().searchActiveNotesFts("FTS*").first().size)
+
+            val now = 2_000_000_000_000L
+
+            // Insert pending, expired, rejected, and source-linked approved memories
+            val pendingId = profileDao.insertMemoryItem(
+                ProfileMemoryEntity(
+                    category = MemoryCategory.PERSONAL_CONTEXT,
+                    title = "Pending Project",
+                    normalizedTitle = "pending project",
+                    content = "Working on TEJAS",
+                    approvalStatus = MemoryApprovalStatus.PENDING_REVIEW,
+                    sourceType = MemorySourceType.CONVERSATION_SUGGESTION,
+                    sourceConversationId = 100L,
+                    sourceMessageId = 200L,
+                    confidence = 0.72f,
+                    createdAtMillis = now,
+                    updatedAtMillis = now
+                )
+            )
+            val expiredId = profileDao.insertMemoryItem(
+                ProfileMemoryEntity(
+                    category = MemoryCategory.PERSONAL_CONTEXT,
+                    title = "Expired Context",
+                    normalizedTitle = "expired context",
+                    content = "Old temporary fact",
+                    approvalStatus = MemoryApprovalStatus.APPROVED,
+                    expiresAtMillis = now - 1000L,
+                    createdAtMillis = now - 2000L,
+                    updatedAtMillis = now - 2000L
+                )
+            )
+            val rejectedId = profileDao.insertMemoryItem(
+                ProfileMemoryEntity(
+                    category = MemoryCategory.PREFERENCES,
+                    title = "Old Pref",
+                    normalizedTitle = "old pref",
+                    content = "Rejected preference",
+                    approvalStatus = MemoryApprovalStatus.REJECTED,
+                    createdAtMillis = now,
+                    updatedAtMillis = now
+                )
+            )
+            val linkedApprovedId = profileDao.insertMemoryItem(
+                ProfileMemoryEntity(
+                    category = MemoryCategory.PREFERENCES,
+                    title = "Chat Pref",
+                    normalizedTitle = "chat pref",
+                    content = "Saved from chat",
+                    approvalStatus = MemoryApprovalStatus.APPROVED,
+                    sourceType = MemorySourceType.EXPLICIT_CHAT_COMMAND,
+                    sourceConversationId = 100L,
+                    sourceMessageId = 200L,
+                    createdAtMillis = now,
+                    updatedAtMillis = now
+                )
+            )
+
+            // Rejected row must NOT block inserting a valid replacement with the same normalized_title
+            val replacementForRejectedId = profileDao.insertMemoryItem(
+                ProfileMemoryEntity(
+                    category = MemoryCategory.PREFERENCES,
+                    title = "Old Pref",
+                    normalizedTitle = "old pref",
+                    content = "New valid preference",
+                    approvalStatus = MemoryApprovalStatus.APPROVED,
+                    createdAtMillis = now + 10L,
+                    updatedAtMillis = now + 10L
+                )
+            )
+            assertTrue(replacementForRejectedId > rejectedId)
+
+            // Active approved query excludes pending, rejected, and expired
+            val active = profileDao.getApprovedActiveMemories(nowMillis = now)
+            assertTrue(active.any { it.id == 7L })
+            assertTrue(active.any { it.id == linkedApprovedId })
+            assertTrue(active.any { it.id == replacementForRejectedId })
+            assertFalse(active.any { it.id == pendingId })
+            assertFalse(active.any { it.id == expiredId })
+            assertFalse(active.any { it.id == rejectedId })
+
+            // Pending query returns only active pending suggestions
+            val pending = profileDao.getPendingMemories(nowMillis = now)
+            assertEquals(listOf(pendingId), pending.map { it.id })
+
+            // Transactional supersession preserves old row and excludes it from active queries
+            val supersededNewId = profileDao.replaceAndApproveMemory(
+                oldMemoryId = 7L,
+                replacement = ProfileMemoryEntity(
+                    category = MemoryCategory.PREFERENCES,
+                    title = "Code Style",
+                    normalizedTitle = "code style",
+                    content = "Prefers detailed Kotlin examples",
+                    createdAtMillis = now + 20L,
+                    updatedAtMillis = now + 20L
+                ),
+                updatedAtMillis = now + 20L
+            )
+            assertEquals(supersededNewId, profileDao.getMemoryItemById(7L)?.supersededById)
+            val afterSupersede = profileDao.getApprovedActiveMemories(nowMillis = now)
+            assertFalse(afterSupersede.any { it.id == 7L })
+            assertTrue(afterSupersede.any { it.id == supersededNewId })
+            assertEquals(
+                supersededNewId,
+                profileDao.findMemoryByNormalizedTitle(
+                    category = MemoryCategory.PREFERENCES,
+                    normalizedTitle = "code style"
+                )?.id
+            )
+
+            // last_used_at_millis & approval status updates
+            assertEquals(1, profileDao.updateMemoryLastUsedAt(supersededNewId, now + 50L))
+            assertEquals(now + 50L, profileDao.getMemoryItemById(supersededNewId)?.lastUsedAtMillis)
+
+            // Conversation deletion: deletes pending suggestions, clears source refs on approved, keeps approved
+            profileDao.handleConversationDeleted(100L)
+            assertEquals(1, convDao.deleteById(100L))
+            assertNull(profileDao.getMemoryItemById(pendingId))
+            val survivingApproved = profileDao.getMemoryItemById(linkedApprovedId)
+            assertNotNull(survivingApproved)
+            assertEquals(MemoryApprovalStatus.APPROVED, survivingApproved!!.approvalStatus)
+            assertNull(survivingApproved.sourceConversationId)
+            assertNull(survivingApproved.sourceMessageId)
+        } finally {
+            roomDb.close()
+            targetContext.deleteDatabase(testDbNameV13To14)
         }
     }
 }

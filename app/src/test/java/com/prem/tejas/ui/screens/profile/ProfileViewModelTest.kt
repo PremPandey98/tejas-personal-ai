@@ -182,6 +182,15 @@ class ProfileViewModelTest {
             return Result.success(updated)
         }
 
+        override suspend fun setMemoryAutoExtractEnabled(enabled: Boolean): Result<UserProfile> {
+            val base = state.value ?: UserProfile()
+            val updated = base.copy(
+                memoryState = base.memoryState.copy(isAutoExtractEnabled = enabled)
+            )
+            state.value = updated
+            return Result.success(updated)
+        }
+
         override suspend fun setMemoryEnabled(enabled: Boolean): Result<UserProfile> {
             memoryEnabled = enabled
             val updated = rebuildProfile()

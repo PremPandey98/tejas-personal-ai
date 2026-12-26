@@ -58,6 +58,7 @@ fun SettingsScreen(
     themeMode: TejasThemeMode = TejasThemeMode.DARK,
     onThemeModeChange: (TejasThemeMode) -> Unit = {},
     onOpenProfile: () -> Unit = {},
+    onOpenMemoryManagement: () -> Unit = {},
     activeModelSubtitle: String = "Local AI Model Manager · Tap to configure",
     onOpenModelManager: () -> Unit = {},
     onShowNotice: (String) -> Unit = {},
@@ -217,10 +218,10 @@ fun SettingsScreen(
                     SettingsDivider()
                     SettingsRowItem(
                         icon = Icons.Rounded.Psychology,
-                        title = "Memory Settings",
-                        subtitle = "Personal context retention (Coming soon)",
+                        title = "Memory Management",
+                        subtitle = "Approved context, suggestions & privacy",
                         iconTint = colors.brandCyan,
-                        onClick = { onShowNotice("Memory settings — Coming soon") }
+                        onClick = onOpenMemoryManagement
                     )
                 }
             }

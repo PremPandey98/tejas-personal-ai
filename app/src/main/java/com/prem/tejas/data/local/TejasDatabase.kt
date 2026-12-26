@@ -6,6 +6,8 @@ import androidx.room.TypeConverters
 import com.prem.tejas.data.local.converter.TejasTypeConverters
 import com.prem.tejas.data.local.dao.AiModelDao
 import com.prem.tejas.data.local.dao.CalendarEventDao
+import com.prem.tejas.data.local.dao.ChatMessageDao
+import com.prem.tejas.data.local.dao.ConversationDao
 import com.prem.tejas.data.local.dao.DocumentDao
 import com.prem.tejas.data.local.dao.GoalDao
 import com.prem.tejas.data.local.dao.GoalMilestoneDao
@@ -21,6 +23,8 @@ import com.prem.tejas.data.local.dao.TaskDao
 import com.prem.tejas.data.local.dao.TimelineDao
 import com.prem.tejas.data.local.entity.AiModelEntity
 import com.prem.tejas.data.local.entity.CalendarEventEntity
+import com.prem.tejas.data.local.entity.ChatMessageEntity
+import com.prem.tejas.data.local.entity.ConversationEntity
 import com.prem.tejas.data.local.entity.DocumentEntity
 import com.prem.tejas.data.local.entity.DocumentOcrPageEntity
 import com.prem.tejas.data.local.entity.DocumentOcrPageFtsEntity
@@ -61,9 +65,11 @@ import com.prem.tejas.data.local.entity.UserProfileEntity
         ProfileEntryEntity::class,
         ProfileLearningMethodEntity::class,
         ProfileMemoryEntity::class,
-        AiModelEntity::class
+        AiModelEntity::class,
+        ConversationEntity::class,
+        ChatMessageEntity::class
     ],
-    version = 12,
+    version = 14,
     exportSchema = true
 )
 @TypeConverters(TejasTypeConverters::class)
@@ -83,6 +89,8 @@ abstract class TejasDatabase : RoomDatabase() {
     abstract fun knowledgeSearchDao(): KnowledgeSearchDao
     abstract fun profileDao(): ProfileDao
     abstract fun aiModelDao(): AiModelDao
+    abstract fun conversationDao(): ConversationDao
+    abstract fun chatMessageDao(): ChatMessageDao
 
     companion object {
         const val DATABASE_NAME = "tejas_database.db"

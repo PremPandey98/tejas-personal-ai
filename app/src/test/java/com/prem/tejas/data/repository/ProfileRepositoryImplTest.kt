@@ -10,6 +10,7 @@ import com.prem.tejas.domain.model.AiPersonalizationPreferences
 import com.prem.tejas.domain.model.AssistantPersonality
 import com.prem.tejas.domain.model.CommunicationStyle
 import com.prem.tejas.domain.model.LearningMethod
+import com.prem.tejas.domain.model.MemoryApprovalStatus
 import com.prem.tejas.domain.model.MemoryCategory
 import com.prem.tejas.domain.model.ProactivityLevel
 import com.prem.tejas.domain.model.ProfileEntryCategory
@@ -136,7 +137,116 @@ class ProfileRepositoryImplTest {
         ): ProfileMemoryEntity? = memoriesState.value.firstOrNull {
             it.profileId == profileId &&
                 it.category == category &&
-                it.normalizedTitle == normalizedTitle
+                it.normalizedTitle == normalizedTitle &&
+                it.approvalStatus == MemoryApprovalStatus.APPROVED &&
+                it.supersededById == null
+        }
+
+        override fun observeApprovedActiveMemories(
+            nowMillis: Long,
+            profileId: Long
+        ): Flow<List<ProfileMemoryEntity>> = kotlinx.coroutines.flow.flowOf(
+            memoriesState.value.filter {
+                it.profileId == profileId &&
+                    it.approvalStatus == MemoryApprovalStatus.APPROVED &&
+                    it.supersededById == null &&
+                    (it.expiresAtMillis == null || it.expiresAtMillis > nowMillis)
+            }
+        )
+
+        override suspend fun getApprovedActiveMemories(
+            nowMillis: Long,
+            profileId: Long
+        ): List<ProfileMemoryEntity> = memoriesState.value.filter {
+            it.profileId == profileId &&
+                it.approvalStatus == MemoryApprovalStatus.APPROVED &&
+                it.supersededById == null &&
+                (it.expiresAtMillis == null || it.expiresAtMillis > nowMillis)
+        }
+
+        override fun observePendingMemories(
+            nowMillis: Long,
+            profileId: Long
+        ): Flow<List<ProfileMemoryEntity>> = kotlinx.coroutines.flow.flowOf(
+            memoriesState.value.filter {
+                it.profileId == profileId &&
+                    it.approvalStatus == MemoryApprovalStatus.PENDING_REVIEW &&
+                    it.supersededById == null &&
+                    (it.expiresAtMillis == null || it.expiresAtMillis > nowMillis)
+            }
+        )
+
+        override suspend fun getPendingMemories(
+            nowMillis: Long,
+            profileId: Long
+        ): List<ProfileMemoryEntity> = memoriesState.value.filter {
+            it.profileId == profileId &&
+                it.approvalStatus == MemoryApprovalStatus.PENDING_REVIEW &&
+                it.supersededById == null &&
+                (it.expiresAtMillis == null || it.expiresAtMillis > nowMillis)
+        }
+
+        override suspend fun updateMemoryApprovalStatus(
+            memoryId: Long,
+            status: MemoryApprovalStatus,
+            updatedAtMillis: Long
+        ): Int {
+            var count = 0
+            memoriesState.value = memoriesState.value.map {
+                if (it.id == memoryId) {
+                    count++
+                    it.copy(approvalStatus = status, updatedAtMillis = updatedAtMillis)
+                } else it
+            }
+            return count
+        }
+
+        override suspend fun updateMemoryLastUsedAt(memoryId: Long, usedAtMillis: Long): Int {
+            var count = 0
+            memoriesState.value = memoriesState.value.map {
+                if (it.id == memoryId) {
+                    count++
+                    it.copy(lastUsedAtMillis = usedAtMillis)
+                } else it
+            }
+            return count
+        }
+
+        override suspend fun markMemorySuperseded(
+            oldMemoryId: Long,
+            replacementId: Long,
+            updatedAtMillis: Long
+        ): Int {
+            var count = 0
+            memoriesState.value = memoriesState.value.map {
+                if (it.id == oldMemoryId) {
+                    count++
+                    it.copy(supersededById = replacementId, updatedAtMillis = updatedAtMillis)
+                } else it
+            }
+            return count
+        }
+
+        override suspend fun deletePendingMemoriesForConversation(conversationId: Long): Int {
+            val before = memoriesState.value.size
+            memoriesState.value = memoriesState.value.filterNot {
+                it.sourceConversationId == conversationId &&
+                    it.approvalStatus == MemoryApprovalStatus.PENDING_REVIEW
+            }
+            return before - memoriesState.value.size
+        }
+
+        override suspend fun clearSourceRefsForConversation(conversationId: Long): Int {
+            var count = 0
+            memoriesState.value = memoriesState.value.map {
+                if (it.sourceConversationId == conversationId &&
+                    it.approvalStatus != MemoryApprovalStatus.PENDING_REVIEW
+                ) {
+                    count++
+                    it.copy(sourceConversationId = null, sourceMessageId = null)
+                } else it
+            }
+            return count
         }
 
         override suspend fun insertMemoryItem(entity: ProfileMemoryEntity): Long {
@@ -442,6 +552,61 @@ class ProfileRepositoryImplTest {
         assertEquals("Prem", afterClearAll.fullName)
         assertEquals("en", afterClearAll.aiPersonalization.preferredLanguageCode)
         assertEquals(1, afterClearAll.personalInterests.entries.size)
+    }
+
+    @Test
+    fun p4ManualMemoryRejectsBlockedAndReviewRequiredVerdicts() = runTest {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val dao = InMemoryProfileDao()
+        val storage = createStorage(emptyMap())
+        val repo = ProfileRepositoryImpl(dao, storage, dispatcher)
+
+        val safeAdded = repo.addMemoryItem(
+            MemoryCategory.PREFERENCES,
+            "Build Target",
+            "Target Android API 36 with 2048 context"
+        ).getOrThrow()
+        val memId = safeAdded.memoryState.items.first().id
+
+        // addMemoryItem rejects BLOCKED_SENSITIVE and REVIEW_REQUIRED without echoing secrets
+        val addSecret = repo.addMemoryItem(MemoryCategory.CUSTOM, "UPI", "My UPI PIN 1234")
+        assertTrue(addSecret.isFailure)
+        assertFalse(addSecret.exceptionOrNull()?.message.orEmpty().contains("1234"))
+
+        val addReview = repo.addMemoryItem(
+            MemoryCategory.PERSONAL_CONTEXT,
+            "Health",
+            "I was diagnosed with asthma"
+        )
+        assertTrue(addReview.isFailure)
+
+        // updateMemoryItem rejects BLOCKED_SENSITIVE and REVIEW_REQUIRED and leaves existing item intact
+        val updateSecret = repo.updateMemoryItem(
+            memId,
+            MemoryCategory.CUSTOM,
+            "Tax",
+            "abcde1234f"
+        )
+        assertTrue(updateSecret.isFailure)
+        assertFalse(updateSecret.exceptionOrNull()?.message.orEmpty().contains("abcde1234f"))
+
+        val updateReview = repo.updateMemoryItem(
+            memId,
+            MemoryCategory.PERSONAL_CONTEXT,
+            "Legal",
+            "My court hearing is next Tuesday"
+        )
+        assertTrue(updateReview.isFailure)
+
+        // Safe update still succeeds
+        val safeUpdated = repo.updateMemoryItem(
+            memId,
+            MemoryCategory.PREFERENCES,
+            "Build Target",
+            "Target Android API 36 with 4096 context"
+        ).getOrThrow()
+        assertEquals("Target Android API 36 with 4096 context", safeUpdated.memoryState.items.first().content)
+        assertEquals(1, safeUpdated.memoryState.count)
     }
 }
 
